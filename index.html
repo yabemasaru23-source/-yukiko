@@ -1,742 +1,838 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { Sparkles, Star, Wind, Flame, Mountain, Droplets, ArrowRight, CheckCircle, Menu, X, Instagram, Mail, MapPin, Users, Plane, Heart, Clock, Smile, BookOpen, Quote, Ticket } from 'lucide-react';
-
-// マウスストーカー（魔法の杖エフェクト）コンポーネント
-const MagicCursor = () => {
-  const [position, setPosition] = useState({ x: -100, y: -100 });
-  const [particles, setParticles] = useState([]);
-  const requestRef = useRef();
-
-  useEffect(() => {
-    const handleMouseMove = (e) => {
-      setPosition({ x: e.clientX, y: e.clientY });
-      // パーティクルを追加
-      if (Math.random() > 0.8) {
-        const id = Date.now();
-        setParticles((prev) => [...prev, { x: e.clientX, y: e.clientY, id, size: Math.random() * 10 + 5, color: ['#FFD700', '#FF69B4', '#00BFFF'][Math.floor(Math.random() * 3)] }]);
-        setTimeout(() => {
-          setParticles((prev) => prev.filter((p) => p.id !== id));
-        }, 800);
-      }
-    };
-    window.addEventListener('mousemove', handleMouseMove);
-    return () => window.removeEventListener('mousemove', handleMouseMove);
-  }, []);
-
-  return (
-    <div className="pointer-events-none fixed inset-0 z-50 overflow-hidden">
-      {/* カーソル本体（光る点） */}
-      <div 
-        className="absolute w-4 h-4 bg-white rounded-full blur-sm mix-blend-screen transition-transform duration-75"
-        style={{ left: position.x - 8, top: position.y - 8 }}
-      />
-      {/* キラキラパーティクル */}
-      {particles.map((p) => (
-        <div
-          key={p.id}
-          className="absolute rounded-full animate-ping-slow"
-          style={{
-            left: p.x,
-            top: p.y,
-            width: p.size,
-            height: p.size,
-            backgroundColor: p.color,
-            opacity: 0.6,
-            animation: 'fall 1s linear forwards'
-          }}
-        />
-      ))}
-      <style>{`
-        @keyframes fall {
-          0% { transform: translate(0, 0) scale(1); opacity: 1; }
-          100% { transform: translate(0, 50px) scale(0); opacity: 0; }
-        }
-      `}</style>
-    </div>
-  );
-};
-
-// 雲の区切り線コンポーネント（修正：pointer-events-noneを追加してクリックを阻害しないように）
-const CloudDivider = ({ flip = false, className = "" }) => (
-  <div className={`absolute w-full overflow-hidden leading-none z-10 pointer-events-none ${flip ? '-top-1 rotate-180' : '-bottom-1'} ${className}`}>
-    <svg className="relative block w-[calc(100%+1.3px)] h-[60px] md:h-[100px]" data-name="Layer 1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 120" preserveAspectRatio="none">
-      <path d="M321.39,56.44c58-10.79,114.16-30.13,172-41.86,82.39-16.72,168.19-17.73,250.45-.39C823.78,31,906.67,72,985.66,92.83c70.05,18.48,146.53,26.09,214.34,3V0H0V27.35A600.21,600.21,0,0,0,321.39,56.44Z" className="fill-white"></path>
-    </svg>
-  </div>
-);
-
-const FiveElementsSite = () => {
-  const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const [quizStarted, setQuizStarted] = useState(false);
-  const [quizStep, setQuizStep] = useState(0);
-  const [quizResult, setQuizResult] = useState(null);
-  const [scrollY, setScrollY] = useState(0);
-
-  useEffect(() => {
-    const handleScroll = () => setScrollY(window.scrollY);
-    window.addEventListener('scroll', handleScroll);
-    return () => window.removeEventListener('scroll', handleScroll);
-  }, []);
-
-  // 簡易診断用データ
-  const questions = [
-    {
-      id: 1,
-      text: "ようこそ！まずはあなたの「心の羅針盤」をチェックします。休日の過ごし方は？",
-      options: [
-        { label: "🗺️ 未知の世界へ！冒険の計画を立てる", type: "wood" },
-        { label: "🎉 パレードのように賑やかに騒ぐ！", type: "fire" },
-        { label: "☕ お城の庭園で優雅なティータイム", type: "earth" },
-        { label: "💎 鏡の前で自分磨き（プリンセス気分）", type: "metal" },
-        { label: "📚 魔法の図書館で歴史を紐解く", type: "water" },
-      ]
-    },
-    {
-      id: 2,
-      text: "物語の主人公になったあなた。仲間からは何て呼ばれてる？",
-      options: [
-        { label: "勇敢なリーダー！", type: "wood" },
-        { label: "愛されムードメーカー！", type: "fire" },
-        { label: "優しい守護者！", type: "earth" },
-        { label: "クールな正義の騎士！", type: "metal" },
-        { label: "物知りな賢者さま！", type: "water" },
-      ]
-    },
-    {
-      id: 3,
-      text: "最近、ちょっと魔法の調子が悪いかも？",
-      options: [
-        { label: "イライラして炎が出ちゃいそう！", type: "wood" },
-        { label: "ドキドキして眠れない夜がある", type: "fire" },
-        { label: "悩みすぎてお腹が空かない...", type: "earth" },
-        { label: "ため息をつくと空気が凍る気がする", type: "metal" },
-        { label: "体が冷えて魔法がうまく使えない", type: "water" },
-      ]
-    }
-  ];
-
-  const results = {
-    wood: { title: "🌳 冒険の木 (Wood)", subtitle:"夢を追いかけるリーダー", desc: "あなたは空へ向かって伸びる大樹のように、真っ直ぐな心を持っています。「新しい世界が見たい！」その好奇心が、みんなを素晴らしい冒険へと連れて行ってくれるでしょう。", color: "from-green-400 to-emerald-500", text: "text-emerald-700", bg: "bg-emerald-50", icon: <Wind /> },
-    fire: { title: "🔥 情熱の炎 (Fire)", subtitle:"輝くスーパースター", desc: "あなたは周りをパッと明るくする太陽のような存在。あなたの笑顔は、どんな暗闇も照らす魔法です。情熱の炎を燃やし続ければ、不可能なことなんてありません！", color: "from-red-400 to-rose-500", text: "text-rose-700", bg: "bg-rose-50", icon: <Flame /> },
-    earth: { title: "🏰 豊穣の大地 (Earth)", subtitle:"愛深き守護者", desc: "包容力があり、みんなを優しく受け止める大地のようなあなた。あなたがそこにいるだけで、みんなは安心します。焦らずどっしりと構えることが、一番の魔法です。", color: "from-amber-400 to-orange-500", text: "text-amber-800", bg: "bg-amber-50", icon: <Mountain /> },
-    metal: { title: "⚔️ 輝く剣 (Metal)", subtitle:"美しき決断者", desc: "研ぎ澄まされた宝石のように、美意識と正義感を持つあなた。自分のルールを大切にする姿は、とても気高く美しいです。時には鎧を脱いで、ありのままの自分も愛してあげて。", color: "from-slate-300 to-slate-500", text: "text-slate-700", bg: "bg-slate-50", icon: <Sparkles /> },
-    water: { title: "💧 叡智の泉 (Water)", subtitle:"自由なクリエイター", desc: "どんな形にもなれる水のように、柔軟な発想の持ち主。その知恵とアイデアは、枯れることのない泉のよう。流れに身を任せれば、想像もつかない大海原へ辿り着けます。", color: "from-cyan-400 to-blue-500", text: "text-blue-800", bg: "bg-blue-50", icon: <Droplets /> },
-  };
-
-  const storySteps = [
-    {
-      element: "Wood",
-      icon: <Wind className="w-8 h-8" />,
-      title: "Chapter 1: 始まり",
-      desc: "塔の上から外を見るラプンツェルのように。「まだ見ぬ世界へ行きたい！」という好奇心（木）が物語を動かす。",
-      color: "bg-green-100 text-green-600 border-green-200"
-    },
-    {
-      element: "Fire",
-      icon: <Flame className="w-8 h-8" />,
-      title: "Chapter 2: 情熱",
-      desc: "アラジンとジーニーの魔法！ワクワク、ドキドキ、恋の炎。楽しさが爆発する最高潮（火）の瞬間。",
-      color: "bg-red-100 text-red-600 border-red-200"
-    },
-    {
-      element: "Earth",
-      icon: <Mountain className="w-8 h-8" />,
-      title: "Chapter 3: 絆",
-      desc: "プーさんと仲間たちのような、変わらない友情。傷ついても帰れる場所（土）があるから、また歩き出せる。",
-      color: "bg-amber-100 text-amber-600 border-amber-200"
-    },
-    {
-      element: "Metal",
-      icon: <Sparkles className="w-8 h-8" />,
-      title: "Chapter 4: 決断",
-      desc: "エルサが氷の城を作る時。過去を切り捨て、孤独を選んででも自分を貫く（金）鋭い美しさと強さ。",
-      color: "bg-slate-100 text-slate-600 border-slate-200"
-    },
-    {
-      element: "Water",
-      icon: <Droplets className="w-8 h-8" />,
-      title: "Chapter 5: 愛",
-      desc: "モアナが海に選ばれるように。全てを受け入れ、恐怖を愛に変える（水）。物語は深い感動で幕を閉じる。",
-      color: "bg-blue-100 text-blue-600 border-blue-200"
-    }
-  ];
-
-  const handleAnswer = (type) => {
-    if (quizStep < questions.length - 1) {
-      setQuizStep(quizStep + 1);
-    } else {
-      setQuizResult(type);
-    }
-  };
-
-  const resetQuiz = () => {
-    setQuizStarted(false);
-    setQuizStep(0);
-    setQuizResult(null);
-  };
-
-  return (
-    <div className="min-h-screen bg-indigo-50 font-sans text-slate-800 overflow-x-hidden selection:bg-pink-400 selection:text-white cursor-none">
-      <MagicCursor />
-
-      {/* Navigation */}
-      <nav className={`fixed w-full z-40 transition-all duration-300 ${scrollY > 50 ? 'bg-white/90 backdrop-blur-md shadow-lg py-2' : 'bg-transparent py-4'}`}>
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between h-16">
-            <div className="flex items-center space-x-2 group cursor-pointer">
-              <div className="bg-gradient-to-tr from-yellow-400 to-orange-500 p-2 rounded-full text-white transform group-hover:rotate-180 transition-transform duration-700 shadow-lg">
-                <Sparkles className="h-6 w-6" />
-              </div>
-              <span className="text-2xl font-black tracking-widest bg-gradient-to-r from-purple-600 via-pink-500 to-orange-500 text-transparent bg-clip-text drop-shadow-sm font-serif italic">
-                Magic Five
-              </span>
-            </div>
-            
-            <div className="hidden md:block">
-              <div className="ml-10 flex items-baseline space-x-8">
-                {['エントランス', '魔法の診断', 'ストーリー', 'チケット', 'ゲストの声'].map((item, i) => (
-                  <a key={i} href={`#${['home', 'diagnosis', 'story', 'service', 'voice'][i]}`} className="hover:text-pink-500 transition-colors duration-300 px-3 py-2 rounded-md font-bold text-slate-600 relative group text-sm tracking-widest">
-                    {item}
-                    <span className="absolute -bottom-1 left-0 w-0 h-0.5 bg-gradient-to-r from-pink-400 to-purple-500 transition-all duration-300 group-hover:w-full"></span>
-                  </a>
-                ))}
-                <a href="#contact" className="bg-gradient-to-r from-pink-500 to-purple-600 hover:from-pink-400 hover:to-purple-500 text-white px-6 py-2 rounded-full font-bold shadow-md hover:shadow-xl hover:shadow-pink-500/30 transition-all duration-300 transform hover:-translate-y-1 flex items-center border-2 border-white/20">
-                  <Ticket className="w-4 h-4 mr-2" />
-                  予約・相談
-                </a>
-              </div>
-            </div>
-            
-            <div className="md:hidden">
-              <button onClick={() => setIsMenuOpen(!isMenuOpen)} className="text-slate-600 hover:text-pink-500">
-                {isMenuOpen ? <X className="h-8 w-8" /> : <Menu className="h-8 w-8" />}
-              </button>
-            </div>
-          </div>
-        </div>
-      </nav>
-
-      {/* Hero Section */}
-      <section id="home" className="relative pt-32 pb-32 lg:pt-48 lg:pb-48 overflow-hidden min-h-screen flex items-center justify-center">
-        {/* Background Image with Ken Burns Effect */}
-        <div className="absolute inset-0 -z-20 overflow-hidden bg-slate-900">
-           {/* 少し夜空のような深い色にして、魔法の光を際立たせる */}
-          <div className="absolute inset-0 bg-gradient-to-b from-indigo-900/30 via-purple-900/20 to-indigo-50/90 z-10 mix-blend-overlay"></div> 
-          <img 
-            src="https://images.unsplash.com/photo-1518709268805-4e9042af9f23?q=80&w=2084&auto=format&fit=crop" 
-            alt="Magical Background" 
-            className="w-full h-full object-cover opacity-80" 
-            style={{ 
-              animation: 'kenBurns 20s infinite alternate ease-in-out',
-              transformOrigin: 'center bottom'
-            }}
-          />
-          <style>{`
-            @keyframes kenBurns {
-              0% { transform: scale(1) translate(0, 0); filter: hue-rotate(0deg); }
-              100% { transform: scale(1.2) translate(-2%, -5%); filter: hue-rotate(15deg); }
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Magic Five Elements - 陰陽五行の魔法</title>
+    <!-- Tailwind CSS (デザイン用) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- React & ReactDOM (動作用) -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <!-- Babel (コード変換用) -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <!-- 魔法の動きの設定 -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    animation: {
+                        'spin-slow': 'spin 8s linear infinite',
+                        'spin-reverse-slower': 'spin-reverse 15s linear infinite',
+                        'bounce-slow': 'bounce 3s infinite',
+                        'fade-in-up': 'fadeInUp 1s ease-out forwards',
+                        'gradient-x': 'gradient-x 15s ease infinite',
+                        'float': 'float 6s ease-in-out infinite',
+                        'shine': 'shine 1s forwards',
+                    },
+                    keyframes: {
+                        'spin-reverse': {
+                            from: { transform: 'translate(-50%, -50%) rotate(360deg)' },
+                            to: { transform: 'translate(-50%, -50%) rotate(0deg)' },
+                        },
+                        fadeInUp: {
+                            '0%': { opacity: '0', transform: 'translateY(20px)' },
+                            '100%': { opacity: '1', transform: 'translateY(0)' },
+                        },
+                        'gradient-x': {
+                            '0%, 100%': {
+                                'background-size': '200% 200%',
+                                'background-position': 'left center'
+                            },
+                            '50%': {
+                                'background-size': '200% 200%',
+                                'background-position': 'right center'
+                            },
+                        },
+                        float: {
+                            '0%, 100%': { transform: 'translateY(0)' },
+                            '50%': { transform: 'translateY(-20px)' },
+                        },
+                        shine: {
+                            '100%': { left: '125%' },
+                        }
+                    }
+                }
             }
-          `}</style>
-        </div>
+        }
+    </script>
+    <style>
+        /* カスタムスタイル */
+        body {
+            cursor: default; /* カスタムカーソルがあるため */
+        }
+        .font-serif {
+            font-family: "Times New Roman", "YuMincho", "Hiragino Mincho ProN", "Yu Mincho", "MS PMincho", serif;
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
 
-        {/* Floating Elements */}
-        <div className="absolute top-1/4 left-10 animate-bounce-slow text-yellow-300 opacity-70"><Star size={40} fill="currentColor" /></div>
-        <div className="absolute bottom-1/3 right-10 animate-pulse text-pink-300 opacity-70"><Sparkles size={50} /></div>
+    <script type="text/babel">
+        const { useState, useEffect, useRef } = React;
 
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center relative z-20">
-          <div className="inline-flex items-center px-6 py-2 rounded-full bg-white/90 backdrop-blur shadow-xl border-2 border-yellow-200 mb-8 transform hover:scale-105 transition-transform duration-300 cursor-default animate-fade-in-up">
-            <Star className="h-5 w-5 text-yellow-500 mr-2 fill-yellow-500 animate-spin-slow" />
-            <span className="font-bold text-slate-700 tracking-wider">元ディズニーキャストが贈る、魔法の体験</span>
-            <Star className="h-5 w-5 text-yellow-500 ml-2 fill-yellow-500 animate-spin-slow" />
-          </div>
-          
-          {/* 修正箇所：文字が見えるように色を変更 */}
-          <h1 className="text-5xl md:text-7xl lg:text-9xl font-black tracking-tighter mb-8 leading-tight drop-shadow-2xl" style={{ textShadow: '0 4px 30px rgba(255,255,255,0.8)' }}>
-            <span className="block text-4xl md:text-6xl mb-4 font-serif italic text-yellow-200">Life is Magic</span>
-            <span className="block bg-gradient-to-r from-purple-600 via-pink-600 to-orange-500 text-transparent bg-clip-text animate-gradient-x">
-              「逆転発想」の魔法
-            </span>
-          </h1>
-          
-          <div className="bg-white/70 backdrop-blur-md p-8 rounded-3xl shadow-2xl border border-white max-w-3xl mx-auto mb-12 transform hover:-translate-y-1 transition-transform duration-500">
-            <p className="text-xl text-slate-800 leading-loose font-medium font-serif">
-              おもてなしの心と、2000年の歴史を持つ「陰陽五行」が融合。<br/>
-              さあ、あなたの運命のスイッチをオンにして、<br/>
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-pink-600 to-purple-600 font-bold text-2xl">ワクワクする冒険</span>へ出かけましょう！
-            </p>
-          </div>
-          
-          <div className="flex flex-col sm:flex-row justify-center gap-6">
-            <a href="#diagnosis" className="group px-12 py-6 bg-gradient-to-r from-pink-500 via-rose-500 to-yellow-500 text-white rounded-full font-bold text-xl shadow-xl shadow-pink-500/40 hover:shadow-pink-500/60 hover:-translate-y-1 transition-all flex items-center justify-center border-4 border-white/30 relative overflow-hidden">
-              <span className="absolute inset-0 w-full h-full bg-white/20 transform -translate-x-full group-hover:animate-shine"></span>
-              <Sparkles className="mr-2 h-6 w-6 group-hover:rotate-180 transition-transform duration-500" />
-              まずは魔法の無料診断
-            </a>
-            <a href="#service" className="px-12 py-6 bg-white text-slate-800 border-4 border-slate-100 rounded-full font-bold text-xl hover:border-purple-300 hover:text-purple-600 hover:bg-purple-50 transition-all flex items-center justify-center shadow-lg">
-              アトラクション(鑑定)を見る
-            </a>
-          </div>
-        </div>
-        
-        {/* Cloud Divider */}
-        <CloudDivider />
-      </section>
+        // --- アイコンコンポーネント (Lucideの代わり) ---
+        const IconBase = ({ children, className = "", size = 24, ...props }) => (
+            <svg 
+                xmlns="http://www.w3.org/2000/svg" 
+                width={size} 
+                height={size} 
+                viewBox="0 0 24 24" 
+                fill="none" 
+                stroke="currentColor" 
+                strokeWidth="2" 
+                strokeLinecap="round" 
+                strokeLinejoin="round" 
+                className={className} 
+                {...props}
+            >
+                {children}
+            </svg>
+        );
 
-      {/* Interactive Diagnosis Section */}
-      <section id="diagnosis" className="py-32 bg-white relative">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-          <div className="text-center mb-16">
-            <span className="text-pink-500 font-bold tracking-[0.3em] uppercase text-sm">Magic Check</span>
-            <h2 className="text-4xl md:text-5xl font-black mb-6 text-slate-800 mt-2 font-serif">魔法の五行バランス診断</h2>
-            <p className="text-lg text-slate-500 font-medium">3つの質問に答えるだけで、<br className="md:hidden"/>あなたの「魂のキャラクター」がわかります！</p>
-          </div>
+        const Sparkles = (props) => <IconBase {...props}><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/><path d="M5 3v4"/><path d="M9 3v4"/><path d="M2 7h4"/><path d="M2 3h4"/></IconBase>;
+        const Star = (props) => <IconBase {...props}><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></IconBase>;
+        const Wind = (props) => <IconBase {...props}><path d="M17.7 7.7a2.5 2.5 0 1 1 1.8 4.3H2"/><path d="M9.6 4.6A2 2 0 1 1 11 8H2"/><path d="M12.6 19.4A2 2 0 1 0 14 16H2"/></IconBase>;
+        const Flame = (props) => <IconBase {...props}><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></IconBase>;
+        const Mountain = (props) => <IconBase {...props}><path d="m8 3 4 8 5-5 5 15H2L8 3z"/></IconBase>;
+        const Droplets = (props) => <IconBase {...props}><path d="M7 16.3c2.2 0 4-1.83 4-4.05 0-1.16-.57-2.26-1.71-3.19S7.29 6.75 7 5.3c-.29 1.45-1.14 2.84-2.29 3.76S3 11.1 3 12.25c0 2.22 1.8 4.05 4 4.05z"/><path d="M12.56 6.6A10.97 10.97 0 0 0 14 3.02c.5 2.5 2 4.9 4 6.5s3 3.5 3 5.5a6.98 6.98 0 0 1-11.91 4.97"/></IconBase>;
+        const ArrowRight = (props) => <IconBase {...props}><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></IconBase>;
+        const CheckCircle = (props) => <IconBase {...props}><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="m9 11 3 3L22 4"/></IconBase>;
+        const Menu = (props) => <IconBase {...props}><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/></IconBase>;
+        const X = (props) => <IconBase {...props}><path d="M18 6 6 18"/><path d="m6 6 12 12"/></IconBase>;
+        const Instagram = (props) => <IconBase {...props}><rect width="20" height="20" x="2" y="2" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" x2="17.51" y1="6.5" y2="6.5"/></IconBase>;
+        const Mail = (props) => <IconBase {...props}><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></IconBase>;
+        const MapPin = (props) => <IconBase {...props}><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></IconBase>;
+        const Users = (props) => <IconBase {...props}><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></IconBase>;
+        const Plane = (props) => <IconBase {...props}><path d="M2 12h10"/><path d="M9 4v16"/><path d="m3 9 3 3-3 3"/><path d="M12 6 2 12l10 6"/></IconBase>; // Simplified
+        const Heart = (props) => <IconBase {...props}><path d="M19 14c1.49-1.28 3.6-2.34 4.63-4.97c.47-1.17.7-2.65.05-3.86a4.5 4.5 0 0 0-7.38-2.6L12 6.5l-4.3-3.94A4.5 4.5 0 0 0 .32 5.17C-.33 6.38-.1 7.86.37 9.03 1.4 11.66 3.5 12.72 5 14l7 6 7-6z"/></IconBase>;
+        const Clock = (props) => <IconBase {...props}><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></IconBase>;
+        const Smile = (props) => <IconBase {...props}><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" x2="9.01" y1="9" y2="9"/><line x1="15" x2="15.01" y1="9" y2="9"/></IconBase>;
+        const BookOpen = (props) => <IconBase {...props}><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></IconBase>;
+        const Quote = (props) => <IconBase {...props}><path d="M3 21c3 0 7-1 7-8V5c0-1.25-.756-2.017-2-2H4c-1.25 0-2 .75-2 1.972V11c0 1.25.75 2 2 2 1 0 1 0 1 1v1c0 1-1 2-2 2s-1 .008-1 1.031V20c0 1 0 1 1 1z"/><path d="M15 21c3 0 7-1 7-8V5c0-1.25-.757-2.017-2-2h-4c-1.25 0-2 .75-2 1.972V11c0 1.25.75 2 2 2 1 0 1 0 1 1v1c0 1-1 2-2 2s-1 .008-1 1.031V20c0 1 0 1 1 1z"/></IconBase>;
+        const Ticket = (props) => <IconBase {...props}><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M13 5v2"/><path d="M13 17v2"/><path d="M13 11v2"/></IconBase>;
 
-          <div className="bg-gradient-to-br from-indigo-50 to-white rounded-[3rem] shadow-[0_20px_60px_-15px_rgba(0,0,0,0.1)] border-8 border-white p-8 md:p-16 min-h-[500px] flex flex-col justify-center relative overflow-hidden group">
-            {/* Decorative Background */}
-            <div className="absolute top-0 right-0 w-96 h-96 bg-gradient-to-br from-yellow-200 to-pink-200 rounded-full blur-3xl opacity-30 -translate-y-1/2 translate-x-1/2 group-hover:scale-110 transition-transform duration-1000"></div>
-            <div className="absolute bottom-0 left-0 w-80 h-80 bg-gradient-to-tr from-blue-200 to-purple-200 rounded-full blur-3xl opacity-30 translate-y-1/2 -translate-x-1/2 group-hover:scale-110 transition-transform duration-1000"></div>
+        // --- ここからメインのコンポーネント ---
 
-            {!quizStarted ? (
-              <div className="text-center z-10">
-                <div className="w-32 h-32 bg-white rounded-full flex items-center justify-center mx-auto mb-10 shadow-xl border-4 border-yellow-100 animate-float">
-                  <Sparkles className="h-16 w-16 text-yellow-500" />
-                </div>
-                <h3 className="text-3xl font-bold mb-6 text-slate-800">冒険の準備はいい？</h3>
-                <p className="text-slate-600 mb-12 text-lg leading-relaxed font-serif">
-                  これは漢方や薬膳の知恵を使った<br/>
-                  ちょっと不思議なエネルギーチェック。<br/>
-                  直感で選んでみてください！
-                </p>
-                <button 
-                  onClick={() => setQuizStarted(true)}
-                  className="px-16 py-5 bg-gradient-to-r from-yellow-400 to-orange-500 text-white text-2xl rounded-full font-bold shadow-xl hover:shadow-orange-400/50 hover:scale-105 transition-all transform border-4 border-white/30"
-                >
-                  診断スタート！
-                </button>
-              </div>
-            ) : !quizResult ? (
-              <div className="max-w-xl mx-auto w-full z-10 animate-fadeIn">
-                <div className="flex justify-between items-center mb-10">
-                  <span className="bg-pink-100 text-pink-600 px-6 py-2 rounded-full font-bold shadow-sm">Q.{questions[quizStep].id}</span>
-                  <div className="flex space-x-3">
-                    {[0, 1, 2].map(i => (
-                      <Star key={i} className={`h-6 w-6 transition-all duration-300 ${i <= quizStep ? 'text-yellow-400 fill-yellow-400 scale-110' : 'text-slate-200'}`} />
+        const MagicCursor = () => {
+            const [position, setPosition] = useState({ x: -100, y: -100 });
+            const [particles, setParticles] = useState([]);
+
+            useEffect(() => {
+                const handleMouseMove = (e) => {
+                    setPosition({ x: e.clientX, y: e.clientY });
+                    if (Math.random() > 0.8) {
+                        const id = Date.now();
+                        setParticles((prev) => [...prev, { x: e.clientX, y: e.clientY, id, size: Math.random() * 10 + 5, color: ['#FFD700', '#FF69B4', '#00BFFF'][Math.floor(Math.random() * 3)] }]);
+                        setTimeout(() => {
+                            setParticles((prev) => prev.filter((p) => p.id !== id));
+                        }, 800);
+                    }
+                };
+                window.addEventListener('mousemove', handleMouseMove);
+                return () => window.removeEventListener('mousemove', handleMouseMove);
+            }, []);
+
+            return (
+                <div className="pointer-events-none fixed inset-0 z-50 overflow-hidden">
+                    <div 
+                        className="absolute w-4 h-4 bg-white rounded-full blur-sm mix-blend-screen transition-transform duration-75"
+                        style={{ left: position.x - 8, top: position.y - 8 }}
+                    />
+                    {particles.map((p) => (
+                        <div
+                            key={p.id}
+                            className="absolute rounded-full"
+                            style={{
+                                left: p.x,
+                                top: p.y,
+                                width: p.size,
+                                height: p.size,
+                                backgroundColor: p.color,
+                                opacity: 0.6,
+                                animation: 'fall 1s linear forwards'
+                            }}
+                        />
                     ))}
-                  </div>
+                    <style>{`
+                        @keyframes fall {
+                            0% { transform: translate(0, 0) scale(1); opacity: 1; }
+                            100% { transform: translate(0, 50px) scale(0); opacity: 0; }
+                        }
+                    `}</style>
                 </div>
-                
-                <h3 className="text-2xl md:text-3xl font-bold mb-12 text-center text-slate-800 font-serif leading-relaxed">{questions[quizStep].text}</h3>
-                
-                <div className="space-y-4">
-                  {questions[quizStep].options.map((option, index) => (
-                    <button
-                      key={index}
-                      onClick={() => handleAnswer(option.type)}
-                      className="w-full text-left p-6 rounded-2xl border-2 border-slate-100 hover:border-pink-300 hover:bg-pink-50/50 transition-all duration-200 flex items-center group shadow-sm hover:shadow-lg bg-white/80 backdrop-blur-sm"
-                    >
-                      <span className="font-bold text-slate-700 text-lg group-hover:text-pink-600 transition-colors">{option.label}</span>
-                      <ArrowRight className="ml-auto text-slate-300 group-hover:text-pink-500 transform group-hover:translate-x-2 transition-all" />
-                    </button>
-                  ))}
-                </div>
-              </div>
-            ) : (
-              <div className="text-center z-10 animate-scaleIn">
-                <div className="mb-8">
-                  <span className="text-slate-400 font-bold tracking-widest text-sm uppercase">Your Magic Type</span>
-                  <div className={`mt-4 inline-flex items-center justify-center w-24 h-24 rounded-full bg-gradient-to-br ${results[quizResult].color} text-white shadow-xl mb-4`}>
-                    {React.cloneElement(results[quizResult].icon, { size: 48 })}
-                  </div>
-                  <h2 className={`text-4xl md:text-5xl font-black mb-2 ${results[quizResult].text} font-serif`}>
-                    {results[quizResult].title}
-                  </h2>
-                  <p className="text-xl font-bold text-slate-500">{results[quizResult].subtitle}</p>
-                </div>
+            );
+        };
 
-                <div className={`${results[quizResult].bg} rounded-3xl p-10 mb-10 max-w-xl mx-auto border-4 border-white shadow-inner`}>
-                  <p className="text-lg leading-relaxed font-medium text-slate-700 font-serif">{results[quizResult].desc}</p>
-                </div>
-                
-                <div className="flex flex-col gap-4 max-w-sm mx-auto">
-                  <p className="text-sm text-slate-500 font-bold">もっと詳しい「あなたの攻略法」を知りたくない？</p>
-                  <a href="#contact" className="w-full px-8 py-4 bg-gradient-to-r from-purple-600 to-indigo-600 text-white rounded-full font-bold shadow-lg hover:shadow-purple-500/30 hover:-translate-y-1 transition-all flex items-center justify-center">
-                    <Sparkles className="mr-2 h-5 w-5" />
-                    詳しく鑑定する
-                  </a>
-                  <button onClick={resetQuiz} className="text-slate-400 font-bold hover:text-pink-500 transition-colors underline decoration-2 underline-offset-4">
-                    もう一度診断する
-                  </button>
-                </div>
-              </div>
-            )}
-          </div>
-        </div>
-        <CloudDivider flip className="-bottom-1 text-indigo-50" />
-      </section>
-
-      {/* Profile & Story Section */}
-      <section id="about" className="py-32 bg-indigo-50 overflow-hidden relative">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-20 items-start">
-            
-            {/* Left Column: Image */}
-            <div className="relative order-2 lg:order-1 sticky top-32">
-               {/* Magic Circle Decoration */}
-               <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[140%] h-[140%] border border-dashed border-pink-300 rounded-full animate-spin-slow opacity-30"></div>
-               <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[120%] h-[120%] border border-dashed border-yellow-300 rounded-full animate-spin-reverse-slower opacity-30"></div>
-
-              <div className="relative z-10 group mb-8 perspective-1000">
-                <div className="aspect-[3/4] rounded-[3rem] overflow-hidden shadow-2xl border-8 border-white relative transform transition-transform duration-700 group-hover:rotate-y-12">
-                   {/* !!! サイト公開時にsrcをご自身の画像に !!! */}
-                  <img 
-                    src="https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80" 
-                    alt="YUKIKO" 
-                    className="w-full h-full object-cover"
-                  />
-                  <div className="absolute bottom-0 inset-x-0 h-1/2 bg-gradient-to-t from-purple-900/90 to-transparent"></div>
-                  <div className="absolute bottom-10 left-10 text-white">
-                    <p className="font-bold text-yellow-300 tracking-[0.3em] mb-2 text-sm uppercase">Fortune Teller</p>
-                    <h3 className="text-5xl font-black font-serif">YUKIKO</h3>
-                  </div>
-                </div>
-                {/* Secondary Image as a "Card" */}
-                <div className="absolute -right-10 -bottom-10 w-48 h-48 rounded-[2rem] border-8 border-white shadow-xl overflow-hidden hidden md:block transform rotate-12 hover:rotate-0 transition-transform duration-500 z-20 hover:scale-110">
-                   {/* !!! サイト公開時にsrcをご自身の画像に !!! */}
-                   <img src="https://images.unsplash.com/photo-1580489944761-15a19d654956?auto=format&fit=crop&w=800&q=80" alt="YUKIKO Smile" className="w-full h-full object-cover" />
-                </div>
-              </div>
-
-               <div className="mt-20 bg-white/80 backdrop-blur p-6 rounded-3xl shadow-lg border border-white text-center">
-                  <h4 className="text-lg font-bold text-slate-800 mb-4 flex items-center justify-center"><Instagram className="h-5 w-5 mr-2 text-pink-500" /> Follow Me</h4>
-                  <a href="https://www.instagram.com/yukiko_appelepie" target="_blank" rel="noreferrer" className="inline-block px-8 py-3 bg-gradient-to-r from-pink-500 to-purple-600 text-center text-white rounded-full font-bold hover:shadow-lg hover:-translate-y-1 transition-all">
-                    Instagramを見る
-                  </a>
-                </div>
+        const CloudDivider = ({ flip = false, className = "" }) => (
+            <div className={`absolute w-full overflow-hidden leading-none z-10 pointer-events-none ${flip ? '-top-1 rotate-180' : '-bottom-1'} ${className}`}>
+                <svg className="relative block w-[calc(100%+1.3px)] h-[60px] md:h-[100px]" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 120" preserveAspectRatio="none">
+                    <path d="M321.39,56.44c58-10.79,114.16-30.13,172-41.86,82.39-16.72,168.19-17.73,250.45-.39C823.78,31,906.67,72,985.66,92.83c70.05,18.48,146.53,26.09,214.34,3V0H0V27.35A600.21,600.21,0,0,0,321.39,56.44Z" className="fill-white"></path>
+                </svg>
             </div>
-            
-            {/* Right Column: Text & Story */}
-            <div className="order-1 lg:order-2">
-              <span className="text-purple-600 font-bold tracking-widest uppercase bg-purple-100 px-6 py-2 rounded-full text-xs">Welcome to Magic World</span>
-              <h2 className="text-4xl md:text-5xl font-black mb-10 mt-6 leading-tight text-slate-800 font-serif">
-                夢の国には<br/>
-                <span className="text-transparent bg-clip-text bg-gradient-to-r from-pink-500 to-yellow-500">「タネと仕掛け」</span>がある。
-              </h2>
-              <div className="space-y-8 text-slate-600 text-lg leading-loose font-medium mb-20 bg-white/50 p-8 rounded-3xl border border-white">
-                <p>
-                  ハロー！YUKIKOです。
-                  私はかつて、あの夢の国でキャストとして働き、毎日たくさんのゲストに「ハピネス」を届けていました。
-                </p>
-                <p>
-                  実は、あの魔法のような体験の裏側には、驚くほど緻密な「仕組み」と「おもてなしの計算」があるんです。
-                  <strong className="text-pink-600 bg-pink-50 px-2 py-1 rounded mx-1">「陰陽五行」も同じです。</strong>
-                </p>
-                <p>
-                   それは不思議な占いではなく、自然界の法則に基づいた人生を好転させる最強のロジック。
-                   うまくいかない時は、ただスイッチの位置がズレているだけ。逆転の発想で、あなたの人生にも魔法をかけてみませんか？
-                </p>
-              </div>
+        );
 
-              {/* Magical Story Section */}
-              <div id="story" className="relative">
-                 <div className="flex items-center mb-8">
-                    <div className="bg-yellow-400 p-3 rounded-full text-white mr-4 shadow-lg animate-bounce-slow">
-                        <BookOpen className="h-6 w-6" />
-                    </div>
-                    <h3 className="text-3xl font-black text-slate-800 font-serif">
-                        魔法の王国の「裏」レシピ
-                    </h3>
-                 </div>
+        const FiveElementsSite = () => {
+            const [isMenuOpen, setIsMenuOpen] = useState(false);
+            const [quizStarted, setQuizStarted] = useState(false);
+            const [quizStep, setQuizStep] = useState(0);
+            const [quizResult, setQuizResult] = useState(null);
+            const [scrollY, setScrollY] = useState(0);
 
-                 <div className="bg-white rounded-[2.5rem] p-10 shadow-2xl border-4 border-indigo-50 relative overflow-hidden">
-                    {/* Background Pattern */}
-                    <div className="absolute inset-0 opacity-10 bg-[radial-gradient(#6366f1_1px,transparent_1px)] [background-size:20px_20px]"></div>
+            useEffect(() => {
+                const handleScroll = () => setScrollY(window.scrollY);
+                window.addEventListener('scroll', handleScroll);
+                return () => window.removeEventListener('scroll', handleScroll);
+            }, []);
 
-                    <p className="text-slate-600 mb-12 font-medium leading-loose relative z-10 text-center">
-                      私たちが映画を見て感動するのは、そこに完璧な<br/>
-                      <strong className="text-purple-600 bg-purple-100 px-2 py-1 rounded inline-block transform -rotate-1">「陰陽五行の循環」</strong>が隠されているから。
-                    </p>
-                    
-                    <div className="space-y-0 relative z-10">
-                      {/* Connection Line */}
-                      <div className="absolute left-[27px] top-6 bottom-6 w-1 bg-gradient-to-b from-green-200 via-yellow-200 to-blue-200 rounded-full"></div>
+            const questions = [
+                {
+                    id: 1,
+                    text: "ようこそ！まずはあなたの「心の羅針盤」をチェックします。休日の過ごし方は？",
+                    options: [
+                        { label: "🗺️ 未知の世界へ！冒険の計画を立てる", type: "wood" },
+                        { label: "🎉 パレードのように賑やかに騒ぐ！", type: "fire" },
+                        { label: "☕ お城の庭園で優雅なティータイム", type: "earth" },
+                        { label: "💎 鏡の前で自分磨き（プリンセス気分）", type: "metal" },
+                        { label: "📚 魔法の図書館で歴史を紐解く", type: "water" },
+                    ]
+                },
+                {
+                    id: 2,
+                    text: "物語の主人公になったあなた。仲間からは何て呼ばれてる？",
+                    options: [
+                        { label: "勇敢なリーダー！", type: "wood" },
+                        { label: "愛されムードメーカー！", type: "fire" },
+                        { label: "優しい守護者！", type: "earth" },
+                        { label: "クールな正義の騎士！", type: "metal" },
+                        { label: "物知りな賢者さま！", type: "water" },
+                    ]
+                },
+                {
+                    id: 3,
+                    text: "最近、ちょっと魔法の調子が悪いかも？",
+                    options: [
+                        { label: "イライラして炎が出ちゃいそう！", type: "wood" },
+                        { label: "ドキドキして眠れない夜がある", type: "fire" },
+                        { label: "悩みすぎてお腹が空かない...", type: "earth" },
+                        { label: "ため息をつくと空気が凍る気がする", type: "metal" },
+                        { label: "体が冷えて魔法がうまく使えない", type: "water" },
+                    ]
+                }
+            ];
 
-                      {storySteps.map((step, index) => (
-                        <div key={index} className="relative pl-24 pb-12 last:pb-0 group">
-                          <div className={`absolute left-0 top-0 w-14 h-14 rounded-full border-4 bg-white flex items-center justify-center z-10 transition-all duration-300 group-hover:scale-125 group-hover:rotate-12 shadow-md ${step.color}`}>
-                             {step.icon}
-                          </div>
-                          <h4 className="text-xl font-bold text-slate-800 mb-2 font-serif flex items-center">
-                              {step.title}
-                              <span className="ml-3 text-xs bg-slate-100 px-2 py-1 rounded text-slate-500 font-sans font-normal">{step.element}</span>
-                          </h4>
-                          <p className="text-slate-600 text-sm leading-relaxed">{step.desc}</p>
-                        </div>
-                      ))}
-                    </div>
+            const results = {
+                wood: { title: "🌳 冒険の木 (Wood)", subtitle:"夢を追いかけるリーダー", desc: "あなたは空へ向かって伸びる大樹のように、真っ直ぐな心を持っています。「新しい世界が見たい！」その好奇心が、みんなを素晴らしい冒険へと連れて行ってくれるでしょう。", color: "from-green-400 to-emerald-500", text: "text-emerald-700", bg: "bg-emerald-50", icon: <Wind /> },
+                fire: { title: "🔥 情熱の炎 (Fire)", subtitle:"輝くスーパースター", desc: "あなたは周りをパッと明るくする太陽のような存在。あなたの笑顔は、どんな暗闇も照らす魔法です。情熱の炎を燃やし続ければ、不可能なことなんてありません！", color: "from-red-400 to-rose-500", text: "text-rose-700", bg: "bg-rose-50", icon: <Flame /> },
+                earth: { title: "🏰 豊穣の大地 (Earth)", subtitle:"愛深き守護者", desc: "包容力があり、みんなを優しく受け止める大地のようなあなた。あなたがそこにいるだけで、みんなは安心します。焦らずどっしりと構えることが、一番の魔法です。", color: "from-amber-400 to-orange-500", text: "text-amber-800", bg: "bg-amber-50", icon: <Mountain /> },
+                metal: { title: "⚔️ 輝く剣 (Metal)", subtitle:"美しき決断者", desc: "研ぎ澄まされた宝石のように、美意識と正義感を持つあなた。自分のルールを大切にする姿は、とても気高く美しいです。時には鎧を脱いで、ありのままの自分も愛してあげて。", color: "from-slate-300 to-slate-500", text: "text-slate-700", bg: "bg-slate-50", icon: <Sparkles /> },
+                water: { title: "💧 叡智の泉 (Water)", subtitle:"自由なクリエイター", desc: "どんな形にもなれる水のように、柔軟な発想の持ち主。その知恵とアイデアは、枯れることのない泉のよう。流れに身を任せれば、想像もつかない大海原へ辿り着けます。", color: "from-cyan-400 to-blue-500", text: "text-blue-800", bg: "bg-blue-50", icon: <Droplets /> },
+            };
 
-                    <div className="mt-12 pt-8 border-t-2 border-dashed border-slate-200 text-center">
-                       <p className="text-lg font-bold text-slate-700 mb-2">
-                         あなたの人生は、今どのチャプター？
-                       </p>
-                       <p className="text-slate-500 text-sm">
-                         どんな試練も、ハッピーエンドへの伏線です。
-                       </p>
-                    </div>
-                 </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
+            const storySteps = [
+                {
+                    element: "Wood",
+                    icon: <Wind className="w-8 h-8" />,
+                    title: "Chapter 1: 始まり",
+                    desc: "塔の上から外を見るラプンツェルのように。「まだ見ぬ世界へ行きたい！」という好奇心（木）が物語を動かす。",
+                    color: "bg-green-100 text-green-600 border-green-200"
+                },
+                {
+                    element: "Fire",
+                    icon: <Flame className="w-8 h-8" />,
+                    title: "Chapter 2: 情熱",
+                    desc: "アラジンとジーニーの魔法！ワクワク、ドキドキ、恋の炎。楽しさが爆発する最高潮（火）の瞬間。",
+                    color: "bg-red-100 text-red-600 border-red-200"
+                },
+                {
+                    element: "Earth",
+                    icon: <Mountain className="w-8 h-8" />,
+                    title: "Chapter 3: 絆",
+                    desc: "プーさんと仲間たちのような、変わらない友情。傷ついても帰れる場所（土）があるから、また歩き出せる。",
+                    color: "bg-amber-100 text-amber-600 border-amber-200"
+                },
+                {
+                    element: "Metal",
+                    icon: <Sparkles className="w-8 h-8" />,
+                    title: "Chapter 4: 決断",
+                    desc: "エルサが氷の城を作る時。過去を切り捨て、孤独を選んででも自分を貫く（金）鋭い美しさと強さ。",
+                    color: "bg-slate-100 text-slate-600 border-slate-200"
+                },
+                {
+                    element: "Water",
+                    icon: <Droplets className="w-8 h-8" />,
+                    title: "Chapter 5: 愛",
+                    desc: "モアナが海に選ばれるように。全てを受け入れ、恐怖を愛に変える（水）。物語は深い感動で幕を閉じる。",
+                    color: "bg-blue-100 text-blue-600 border-blue-200"
+                }
+            ];
 
-      {/* Benefits Section with Cards */}
-      <section className="py-32 bg-indigo-900 text-white relative overflow-hidden">
-        <div className="absolute inset-0 opacity-30 bg-[url('https://www.transparenttextures.com/patterns/stardust.png')]"></div>
-        <div className="absolute top-0 inset-x-0 h-px bg-gradient-to-r from-transparent via-white/20 to-transparent"></div>
-        
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-          <div className="text-center mb-20">
-            <span className="text-yellow-400 font-bold tracking-[0.3em] uppercase">Guide Map</span>
-            <h2 className="text-4xl md:text-6xl font-black mb-6 mt-2 font-serif text-transparent bg-clip-text bg-gradient-to-b from-white to-indigo-200">人生の攻略本</h2>
-            <p className="text-indigo-200 text-lg">陰陽五行で、この世界の歩き方がわかります。</p>
-          </div>
-          
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
-            {[
-                { icon: <Smile />, title: "本当の自分", desc: "魂レベルで求めていることや、生まれ持ったエネルギーの強み・弱みがわかります。", color: "pink" },
-                { icon: <Users />, title: "人間関係", desc: "「なぜ合わないのか」が理論的に解決。苦手なあの人の攻略法も見つかるかも？", color: "blue" },
-                { icon: <Clock />, title: "運気の波", desc: "攻める時、守る時。人生のバイオリズムを知り、最適なタイミングで行動できます。", color: "yellow" },
-                { icon: <Heart />, title: "心と体", desc: "感情と内臓は繋がっています。イライラや不安の原因を知り、あなただけのケアを。", color: "green" }
-            ].map((item, i) => (
-                <div key={i} className="group bg-white/5 backdrop-blur-md p-8 rounded-[2rem] border border-white/10 hover:bg-white/10 transition-all hover:-translate-y-2 hover:shadow-lg hover:shadow-indigo-500/20">
-                    <div className={`w-14 h-14 rounded-2xl flex items-center justify-center mb-6 bg-${item.color}-500/20 text-${item.color}-300 group-hover:scale-110 transition-transform`}>
-                        {React.cloneElement(item.icon, { className: "w-8 h-8" })}
-                    </div>
-                    <h3 className="text-xl font-bold mb-4 font-serif">{item.title}</h3>
-                    <p className="text-sm text-indigo-100 leading-relaxed opacity-80 group-hover:opacity-100">
-                        {item.desc}
-                    </p>
-                </div>
-            ))}
-          </div>
-        </div>
-        <CloudDivider className="-bottom-1 text-white" />
-      </section>
+            const handleAnswer = (type) => {
+                if (quizStep < questions.length - 1) {
+                    setQuizStep(quizStep + 1);
+                } else {
+                    setQuizResult(type);
+                }
+            };
 
-      {/* Services Section as "Tickets" */}
-      <section id="service" className="py-32 bg-white relative">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-          <div className="text-center mb-20">
-            <span className="text-blue-500 font-bold tracking-[0.3em] uppercase">Tickets</span>
-            <h2 className="text-4xl md:text-6xl font-black mb-6 mt-2 text-slate-800 font-serif">アトラクション・チケット</h2>
-            <p className="text-xl text-slate-500 max-w-2xl mx-auto">
-              あなたの物語を輝かせるための特別なパスポート。<br/>
-              対面でも、オンラインでも、魔法は届きます。
-            </p>
-          </div>
+            const resetQuiz = () => {
+                setQuizStarted(false);
+                setQuizStep(0);
+                setQuizResult(null);
+            };
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 items-start">
-            {/* Ticket 1 */}
-            <div className="bg-white rounded-[2rem] p-8 shadow-xl hover:shadow-2xl transition-all duration-300 border-2 border-dashed border-slate-200 hover:border-pink-300 group hover:-translate-y-2 relative overflow-hidden">
-              <div className="absolute top-0 right-0 w-20 h-20 bg-pink-100 rounded-bl-[4rem] -mr-10 -mt-10 transition-transform group-hover:scale-150"></div>
-              
-              <div className="relative z-10">
-                <div className="w-16 h-16 bg-pink-50 rounded-2xl flex items-center justify-center mb-6 group-hover:bg-pink-500 transition-colors duration-300 rotate-3 group-hover:rotate-12">
-                    <Sparkles className="h-8 w-8 text-pink-500 group-hover:text-white transition-colors" />
-                </div>
-                <h3 className="text-2xl font-black mb-2 text-slate-800 font-serif">陰陽五行 個人鑑定</h3>
-                <span className="inline-block px-3 py-1 bg-slate-100 rounded text-xs text-slate-500 mb-6">Standard Pass</span>
-                
-                <p className="text-slate-600 mb-8 font-medium text-sm">
-                    生年月日からあなたの本質、才能、運気のバイオリズムを紐解きます。
-                </p>
-                
-                <div className="bg-slate-50 rounded-xl p-5 mb-8 border border-slate-100">
-                    <div className="text-3xl font-black text-pink-600 mb-1">15,000円〜</div>
-                    <div className="text-sm font-bold text-slate-400">90分 / 対面・Zoom</div>
-                </div>
+            return (
+                <div className="min-h-screen bg-indigo-50 font-sans text-slate-800 overflow-x-hidden selection:bg-pink-400 selection:text-white cursor-none">
+                    <MagicCursor />
 
-                <ul className="space-y-3 mb-8 text-slate-600 text-sm">
-                    <li className="flex items-start"><CheckCircle className="h-5 w-5 text-green-500 mr-3 flex-shrink-0" /> 自分の強み発掘</li>
-                    <li className="flex items-start"><CheckCircle className="h-5 w-5 text-green-500 mr-3 flex-shrink-0" /> 運気カレンダー作成</li>
-                    <li className="flex items-start"><CheckCircle className="h-5 w-5 text-green-500 mr-3 flex-shrink-0" /> 相性診断・お悩み相談</li>
-                </ul>
-
-                <a href="#contact" className="block w-full py-3 text-center border-2 border-slate-200 rounded-full font-bold text-slate-600 hover:bg-pink-50 hover:border-pink-200 hover:text-pink-600 transition-colors">
-                    チケットを予約
-                </a>
-              </div>
-            </div>
-
-            {/* Ticket 2 (Special) */}
-            <div className="bg-gradient-to-b from-yellow-50 to-white rounded-[2rem] p-1 shadow-2xl transform md:-translate-y-8 relative z-20">
-              <div className="bg-white rounded-[1.8rem] p-8 h-full border border-yellow-200 relative overflow-hidden">
-                <div className="absolute top-0 inset-x-0 h-2 bg-gradient-to-r from-yellow-300 via-orange-400 to-yellow-300"></div>
-                <div className="absolute top-4 right-4 bg-gradient-to-r from-yellow-400 to-orange-500 text-white text-xs font-bold px-3 py-1 rounded-full shadow-lg">
-                    POPULAR
-                </div>
-
-                <div className="w-16 h-16 bg-yellow-100 rounded-2xl flex items-center justify-center mb-6 rotate-3 shadow-lg">
-                    <Star className="h-8 w-8 text-yellow-500" />
-                </div>
-                <h3 className="text-2xl font-black mb-2 text-slate-800 font-serif">逆転発想ビジネス<br/>コンサル</h3>
-                <span className="inline-block px-3 py-1 bg-yellow-100 text-yellow-700 rounded text-xs mb-6 font-bold">Premium Passport</span>
-                
-                <p className="text-slate-600 mb-8 font-medium text-sm">
-                    ディズニー流の「ゲスト心理」と帝王学を融合。経営者・個人事業主様向け。
-                </p>
-                
-                <div className="bg-yellow-50 rounded-xl p-5 mb-8 border border-yellow-100">
-                    <div className="text-3xl font-black text-yellow-600 mb-1">55,000円〜</div>
-                    <div className="text-sm font-bold text-yellow-700/50">月額 / 顧問契約プラン</div>
-                </div>
-
-                <ul className="space-y-3 mb-8 text-slate-600 text-sm font-medium">
-                    <li className="flex items-start"><CheckCircle className="h-5 w-5 text-yellow-500 mr-3 flex-shrink-0" /> 事業スタートの吉日選定</li>
-                    <li className="flex items-start"><CheckCircle className="h-5 w-5 text-yellow-500 mr-3 flex-shrink-0" /> 人事配置・採用のアドバイス</li>
-                    <li className="flex items-start"><CheckCircle className="h-5 w-5 text-yellow-500 mr-3 flex-shrink-0" /> 集客導線の魔法化</li>
-                </ul>
-
-                <a href="#contact" className="block w-full py-4 text-center bg-gradient-to-r from-yellow-400 to-orange-500 hover:to-orange-600 text-white rounded-full font-bold transition-transform hover:scale-105 shadow-lg shadow-orange-200">
-                    詳細を相談する
-                </a>
-              </div>
-            </div>
-
-            {/* Ticket 3 */}
-            <div className="bg-white rounded-[2rem] p-8 shadow-xl hover:shadow-2xl transition-all duration-300 border-2 border-dashed border-slate-200 hover:border-blue-300 group hover:-translate-y-2 relative overflow-hidden">
-               <div className="absolute top-0 right-0 w-20 h-20 bg-blue-100 rounded-bl-[4rem] -mr-10 -mt-10 transition-transform group-hover:scale-150"></div>
-
-               <div className="relative z-10">
-                <div className="w-16 h-16 bg-blue-50 rounded-2xl flex items-center justify-center mb-6 group-hover:bg-blue-500 transition-colors duration-300 rotate-3 group-hover:rotate-12">
-                    <Wind className="h-8 w-8 text-blue-500 group-hover:text-white transition-colors" />
-                </div>
-                <h3 className="text-2xl font-black mb-2 text-slate-800 font-serif">魔法の五行講座</h3>
-                <span className="inline-block px-3 py-1 bg-slate-100 rounded text-xs text-slate-500 mb-6">Magic School</span>
-                
-                <p className="text-slate-600 mb-8 font-medium text-sm">
-                    一生使える「魔法の杖」を手に入れませんか？自分で運気を読み解くスクール。
-                </p>
-                
-                <div className="bg-blue-50 rounded-xl p-5 mb-8 border border-blue-100">
-                    <div className="text-3xl font-black text-blue-600 mb-1">180,000円</div>
-                    <div className="text-sm font-bold text-slate-400">全6回 / テキスト・修了証込</div>
-                </div>
-
-                <ul className="space-y-3 mb-8 text-slate-600 text-sm">
-                    <li className="flex items-start"><CheckCircle className="h-5 w-5 text-green-500 mr-3 flex-shrink-0" /> 基礎から楽しく学ぶ</li>
-                    <li className="flex items-start"><CheckCircle className="h-5 w-5 text-green-500 mr-3 flex-shrink-0" /> 自分と家族を鑑定できる</li>
-                    <li className="flex items-start"><CheckCircle className="h-5 w-5 text-green-500 mr-3 flex-shrink-0" /> 認定資格の取得</li>
-                </ul>
-
-                <a href="#contact" className="block w-full py-3 text-center border-2 border-slate-200 rounded-full font-bold text-slate-600 hover:bg-blue-50 hover:border-blue-200 hover:text-blue-600 transition-colors">
-                    入学案内を見る
-                </a>
-               </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Testimonials Section */}
-      <section id="voice" className="py-32 bg-indigo-50 relative overflow-hidden">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-          <div className="text-center mb-20">
-            <span className="text-pink-500 font-bold tracking-[0.3em] uppercase">Guest Voices</span>
-            <h2 className="text-4xl md:text-5xl font-black mb-6 mt-2 text-slate-800 font-serif">ゲストからの喜びの声</h2>
-            <p className="text-slate-500">魔法を体験したゲストたちの、リアルな物語。</p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-            {[
-                { text: "自分がなぜ生きづらいのか、その正体がわかりました。自分の「悪いところ」だと思っていた部分が、実は「才能」の裏返しだったと知り、自分を許せるようになりました。", age: "30代 女性", job: "会社員", color: "green" },
-                { text: "夫は『金』の人だから、結論から話さないとダメだったんですね（笑）。相手の「取扱説明書」を手に入れた気分で、無駄な衝突がなくなりました。", age: "40代 女性", job: "主婦", color: "orange" },
-                { text: "自分のエネルギーが高まる時期を待って決断しました。以前なら不安で動けなかったでしょうが、五行の後押しがあったおかげで自信を持って進めました。", age: "50代 男性", job: "経営者", color: "indigo" },
-                { text: "胃腸が弱い理由が「考えすぎ（土の過多）」にあると言われ、思い当たる節がありすぎました。思考の癖を変えることで、体も心も軽くなりました。", age: "20代 女性", job: "学生", color: "pink" }
-            ].map((voice, i) => (
-                <div key={i} className="bg-white p-8 rounded-[2rem] shadow-lg relative border-b-4 border-slate-100 hover:border-pink-200 transition-colors">
-                    <Quote className={`absolute top-8 left-8 text-${voice.color}-100 h-16 w-16 -z-0`} />
-                    <div className="relative z-10">
-                        <p className="text-slate-600 text-lg leading-relaxed mb-6 font-medium italic">"{voice.text}"</p>
-                        <div className="flex items-center border-t border-slate-100 pt-4">
-                            <div className={`w-10 h-10 bg-${voice.color}-100 rounded-full flex items-center justify-center text-${voice.color}-600 font-bold mr-3`}>
-                                {voice.age.substring(0,2)}
-                            </div>
-                            <div className="text-xs text-slate-500">
-                                <span className="block font-bold text-slate-700">{voice.age}</span>
-                                <span>{voice.job}</span>
+                    {/* Navigation */}
+                    <nav className={`fixed w-full z-40 transition-all duration-300 ${scrollY > 50 ? 'bg-white/90 backdrop-blur-md shadow-lg py-2' : 'bg-transparent py-4'}`}>
+                        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                            <div className="flex items-center justify-between h-16">
+                                <div className="flex items-center space-x-2 group cursor-pointer">
+                                    <div className="bg-gradient-to-tr from-yellow-400 to-orange-500 p-2 rounded-full text-white transform group-hover:rotate-180 transition-transform duration-700 shadow-lg">
+                                        <Sparkles className="h-6 w-6" />
+                                    </div>
+                                    <span className="text-2xl font-black tracking-widest bg-gradient-to-r from-purple-600 via-pink-500 to-orange-500 text-transparent bg-clip-text drop-shadow-sm font-serif italic">
+                                        Magic Five
+                                    </span>
+                                </div>
+                                
+                                <div className="hidden md:block">
+                                    <div className="ml-10 flex items-baseline space-x-8">
+                                        {['エントランス', '魔法の診断', 'ストーリー', 'チケット', 'ゲストの声'].map((item, i) => (
+                                            <a key={i} href={`#${['home', 'diagnosis', 'story', 'service', 'voice'][i]}`} className="hover:text-pink-500 transition-colors duration-300 px-3 py-2 rounded-md font-bold text-slate-600 relative group text-sm tracking-widest">
+                                                {item}
+                                                <span className="absolute -bottom-1 left-0 w-0 h-0.5 bg-gradient-to-r from-pink-400 to-purple-500 transition-all duration-300 group-hover:w-full"></span>
+                                            </a>
+                                        ))}
+                                        <a href="#contact" className="bg-gradient-to-r from-pink-500 to-purple-600 hover:from-pink-400 hover:to-purple-500 text-white px-6 py-2 rounded-full font-bold shadow-md hover:shadow-xl hover:shadow-pink-500/30 transition-all duration-300 transform hover:-translate-y-1 flex items-center border-2 border-white/20">
+                                            <Ticket className="w-4 h-4 mr-2" />
+                                            予約・相談
+                                        </a>
+                                    </div>
+                                </div>
+                                
+                                <div className="md:hidden">
+                                    <button onClick={() => setIsMenuOpen(!isMenuOpen)} className="text-slate-600 hover:text-pink-500">
+                                        {isMenuOpen ? <X className="h-8 w-8" /> : <Menu className="h-8 w-8" />}
+                                    </button>
+                                </div>
                             </div>
                         </div>
-                    </div>
+                    </nav>
+
+                    {/* Hero Section */}
+                    <section id="home" className="relative pt-32 pb-32 lg:pt-48 lg:pb-48 overflow-hidden min-h-screen flex items-center justify-center">
+                        <div className="absolute inset-0 -z-20 overflow-hidden bg-slate-900">
+                            <div className="absolute inset-0 bg-gradient-to-b from-indigo-900/30 via-purple-900/20 to-indigo-50/90 z-10 mix-blend-overlay"></div> 
+                            <img 
+                                src="https://images.unsplash.com/photo-1518709268805-4e9042af9f23?q=80&w=2084&auto=format&fit=crop" 
+                                alt="Magical Background" 
+                                className="w-full h-full object-cover opacity-80" 
+                                style={{ 
+                                    animation: 'kenBurns 20s infinite alternate ease-in-out',
+                                    transformOrigin: 'center bottom'
+                                }}
+                            />
+                            <style>{`
+                                @keyframes kenBurns {
+                                    0% { transform: scale(1) translate(0, 0); filter: hue-rotate(0deg); }
+                                    100% { transform: scale(1.2) translate(-2%, -5%); filter: hue-rotate(15deg); }
+                                }
+                            `}</style>
+                        </div>
+
+                        <div className="absolute top-1/4 left-10 animate-bounce-slow text-yellow-300 opacity-70"><Star size={40} fill="currentColor" /></div>
+                        <div className="absolute bottom-1/3 right-10 animate-pulse text-pink-300 opacity-70"><Sparkles size={50} /></div>
+
+                        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center relative z-20">
+                            <div className="inline-flex items-center px-6 py-2 rounded-full bg-white/90 backdrop-blur shadow-xl border-2 border-yellow-200 mb-8 transform hover:scale-105 transition-transform duration-300 cursor-default animate-fade-in-up">
+                                <Star className="h-5 w-5 text-yellow-500 mr-2 fill-yellow-500 animate-spin-slow" />
+                                <span className="font-bold text-slate-700 tracking-wider">元ディズニーキャストが贈る、魔法の体験</span>
+                                <Star className="h-5 w-5 text-yellow-500 ml-2 fill-yellow-500 animate-spin-slow" />
+                            </div>
+                            
+                            <h1 className="text-5xl md:text-7xl lg:text-9xl font-black tracking-tighter mb-8 leading-tight drop-shadow-2xl" style={{ textShadow: '0 4px 30px rgba(255,255,255,0.8)' }}>
+                                <span className="block text-4xl md:text-6xl mb-4 font-serif italic text-yellow-200">Life is Magic</span>
+                                <span className="block bg-gradient-to-r from-purple-600 via-pink-600 to-orange-500 text-transparent bg-clip-text animate-gradient-x">
+                                    「逆転発想」の魔法
+                                </span>
+                            </h1>
+                            
+                            <div className="bg-white/70 backdrop-blur-md p-8 rounded-3xl shadow-2xl border border-white max-w-3xl mx-auto mb-12 transform hover:-translate-y-1 transition-transform duration-500">
+                                <p className="text-xl text-slate-800 leading-loose font-medium font-serif">
+                                    おもてなしの心と、2000年の歴史を持つ「陰陽五行」が融合。<br/>
+                                    さあ、あなたの運命のスイッチをオンにして、<br/>
+                                    <span className="text-transparent bg-clip-text bg-gradient-to-r from-pink-600 to-purple-600 font-bold text-2xl">ワクワクする冒険</span>へ出かけましょう！
+                                </p>
+                            </div>
+                            
+                            <div className="flex flex-col sm:flex-row justify-center gap-6">
+                                <a href="#diagnosis" className="group px-12 py-6 bg-gradient-to-r from-pink-500 via-rose-500 to-yellow-500 text-white rounded-full font-bold text-xl shadow-xl shadow-pink-500/40 hover:shadow-pink-500/60 hover:-translate-y-1 transition-all flex items-center justify-center border-4 border-white/30 relative overflow-hidden">
+                                    <span className="absolute inset-0 w-full h-full bg-white/20 transform -translate-x-full group-hover:animate-shine"></span>
+                                    <Sparkles className="mr-2 h-6 w-6 group-hover:rotate-180 transition-transform duration-500" />
+                                    まずは魔法の無料診断
+                                </a>
+                                <a href="#service" className="px-12 py-6 bg-white text-slate-800 border-4 border-slate-100 rounded-full font-bold text-xl hover:border-purple-300 hover:text-purple-600 hover:bg-purple-50 transition-all flex items-center justify-center shadow-lg">
+                                    アトラクション(鑑定)を見る
+                                </a>
+                            </div>
+                        </div>
+                        
+                        <CloudDivider />
+                    </section>
+
+                    {/* Interactive Diagnosis Section */}
+                    <section id="diagnosis" className="py-32 bg-white relative">
+                        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+                            <div className="text-center mb-16">
+                                <span className="text-pink-500 font-bold tracking-[0.3em] uppercase text-sm">Magic Check</span>
+                                <h2 className="text-4xl md:text-5xl font-black mb-6 text-slate-800 mt-2 font-serif">魔法の五行バランス診断</h2>
+                                <p className="text-lg text-slate-500 font-medium">3つの質問に答えるだけで、<br className="md:hidden"/>あなたの「魂のキャラクター」がわかります！</p>
+                            </div>
+
+                            <div className="bg-gradient-to-br from-indigo-50 to-white rounded-[3rem] shadow-[0_20px_60px_-15px_rgba(0,0,0,0.1)] border-8 border-white p-8 md:p-16 min-h-[500px] flex flex-col justify-center relative overflow-hidden group">
+                                <div className="absolute top-0 right-0 w-96 h-96 bg-gradient-to-br from-yellow-200 to-pink-200 rounded-full blur-3xl opacity-30 -translate-y-1/2 translate-x-1/2 group-hover:scale-110 transition-transform duration-1000"></div>
+                                <div className="absolute bottom-0 left-0 w-80 h-80 bg-gradient-to-tr from-blue-200 to-purple-200 rounded-full blur-3xl opacity-30 translate-y-1/2 -translate-x-1/2 group-hover:scale-110 transition-transform duration-1000"></div>
+
+                                {!quizStarted ? (
+                                    <div className="text-center z-10">
+                                        <div className="w-32 h-32 bg-white rounded-full flex items-center justify-center mx-auto mb-10 shadow-xl border-4 border-yellow-100 animate-float">
+                                            <Sparkles className="h-16 w-16 text-yellow-500" />
+                                        </div>
+                                        <h3 className="text-3xl font-bold mb-6 text-slate-800">冒険の準備はいい？</h3>
+                                        <p className="text-slate-600 mb-12 text-lg leading-relaxed font-serif">
+                                            これは漢方や薬膳の知恵を使った<br/>
+                                            ちょっと不思議なエネルギーチェック。<br/>
+                                            直感で選んでみてください！
+                                        </p>
+                                        <button 
+                                            onClick={() => setQuizStarted(true)}
+                                            className="px-16 py-5 bg-gradient-to-r from-yellow-400 to-orange-500 text-white text-2xl rounded-full font-bold shadow-xl hover:shadow-orange-400/50 hover:scale-105 transition-all transform border-4 border-white/30"
+                                        >
+                                            診断スタート！
+                                        </button>
+                                    </div>
+                                ) : !quizResult ? (
+                                    <div className="max-w-xl mx-auto w-full z-10 animate-fadeIn">
+                                        <div className="flex justify-between items-center mb-10">
+                                            <span className="bg-pink-100 text-pink-600 px-6 py-2 rounded-full font-bold shadow-sm">Q.{questions[quizStep].id}</span>
+                                            <div className="flex space-x-3">
+                                                {[0, 1, 2].map(i => (
+                                                    <Star key={i} className={`h-6 w-6 transition-all duration-300 ${i <= quizStep ? 'text-yellow-400 fill-yellow-400 scale-110' : 'text-slate-200'}`} />
+                                                ))}
+                                            </div>
+                                        </div>
+                                        
+                                        <h3 className="text-2xl md:text-3xl font-bold mb-12 text-center text-slate-800 font-serif leading-relaxed">{questions[quizStep].text}</h3>
+                                        
+                                        <div className="space-y-4">
+                                            {questions[quizStep].options.map((option, index) => (
+                                                <button
+                                                    key={index}
+                                                    onClick={() => handleAnswer(option.type)}
+                                                    className="w-full text-left p-6 rounded-2xl border-2 border-slate-100 hover:border-pink-300 hover:bg-pink-50/50 transition-all duration-200 flex items-center group shadow-sm hover:shadow-lg bg-white/80 backdrop-blur-sm"
+                                                >
+                                                    <span className="font-bold text-slate-700 text-lg group-hover:text-pink-600 transition-colors">{option.label}</span>
+                                                    <ArrowRight className="ml-auto text-slate-300 group-hover:text-pink-500 transform group-hover:translate-x-2 transition-all" />
+                                                </button>
+                                            ))}
+                                        </div>
+                                    </div>
+                                ) : (
+                                    <div className="text-center z-10 animate-scaleIn">
+                                        <div className="mb-8">
+                                            <span className="text-slate-400 font-bold tracking-widest text-sm uppercase">Your Magic Type</span>
+                                            <div className={`mt-4 inline-flex items-center justify-center w-24 h-24 rounded-full bg-gradient-to-br ${results[quizResult].color} text-white shadow-xl mb-4`}>
+                                                {React.cloneElement(results[quizResult].icon, { size: 48 })}
+                                            </div>
+                                            <h2 className={`text-4xl md:text-5xl font-black mb-2 ${results[quizResult].text} font-serif`}>
+                                                {results[quizResult].title}
+                                            </h2>
+                                            <p className="text-xl font-bold text-slate-500">{results[quizResult].subtitle}</p>
+                                        </div>
+
+                                        <div className={`${results[quizResult].bg} rounded-3xl p-10 mb-10 max-w-xl mx-auto border-4 border-white shadow-inner`}>
+                                            <p className="text-lg leading-relaxed font-medium text-slate-700 font-serif">{results[quizResult].desc}</p>
+                                        </div>
+                                        
+                                        <div className="flex flex-col gap-4 max-w-sm mx-auto">
+                                            <p className="text-sm text-slate-500 font-bold">もっと詳しい「あなたの攻略法」を知りたくない？</p>
+                                            <a href="#contact" className="w-full px-8 py-4 bg-gradient-to-r from-purple-600 to-indigo-600 text-white rounded-full font-bold shadow-lg hover:shadow-purple-500/30 hover:-translate-y-1 transition-all flex items-center justify-center">
+                                                <Sparkles className="mr-2 h-5 w-5" />
+                                                詳しく鑑定する
+                                            </a>
+                                            <button onClick={resetQuiz} className="text-slate-400 font-bold hover:text-pink-500 transition-colors underline decoration-2 underline-offset-4">
+                                                もう一度診断する
+                                            </button>
+                                        </div>
+                                    </div>
+                                )}
+                            </div>
+                        </div>
+                        <CloudDivider flip className="-bottom-1 text-indigo-50" />
+                    </section>
+
+                    {/* Profile & Story Section */}
+                    <section id="about" className="py-32 bg-indigo-50 overflow-hidden relative">
+                        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+                            <div className="grid grid-cols-1 lg:grid-cols-2 gap-20 items-start">
+                                
+                                <div className="relative order-2 lg:order-1 sticky top-32">
+                                    <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[140%] h-[140%] border border-dashed border-pink-300 rounded-full animate-spin-slow opacity-30"></div>
+                                    <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[120%] h-[120%] border border-dashed border-yellow-300 rounded-full animate-spin-reverse-slower opacity-30"></div>
+
+                                    <div className="relative z-10 group mb-8 perspective-1000">
+                                        <div className="aspect-[3/4] rounded-[3rem] overflow-hidden shadow-2xl border-8 border-white relative transform transition-transform duration-700 group-hover:rotate-y-12">
+                                            <img 
+                                                src="https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80" 
+                                                alt="YUKIKO" 
+                                                className="w-full h-full object-cover"
+                                            />
+                                            <div className="absolute bottom-0 inset-x-0 h-1/2 bg-gradient-to-t from-purple-900/90 to-transparent"></div>
+                                            <div className="absolute bottom-10 left-10 text-white">
+                                                <p className="font-bold text-yellow-300 tracking-[0.3em] mb-2 text-sm uppercase">Fortune Teller</p>
+                                                <h3 className="text-5xl font-black font-serif">YUKIKO</h3>
+                                            </div>
+                                        </div>
+                                        <div className="absolute -right-10 -bottom-10 w-48 h-48 rounded-[2rem] border-8 border-white shadow-xl overflow-hidden hidden md:block transform rotate-12 hover:rotate-0 transition-transform duration-500 z-20 hover:scale-110">
+                                            <img src="https://images.unsplash.com/photo-1580489944761-15a19d654956?auto=format&fit=crop&w=800&q=80" alt="YUKIKO Smile" className="w-full h-full object-cover" />
+                                        </div>
+                                    </div>
+
+                                    <div className="mt-20 bg-white/80 backdrop-blur p-6 rounded-3xl shadow-lg border border-white text-center">
+                                        <h4 className="text-lg font-bold text-slate-800 mb-4 flex items-center justify-center"><Instagram className="h-5 w-5 mr-2 text-pink-500" /> Follow Me</h4>
+                                        <a href="https://www.instagram.com/yukiko_appelepie" target="_blank" rel="noreferrer" className="inline-block px-8 py-3 bg-gradient-to-r from-pink-500 to-purple-600 text-center text-white rounded-full font-bold hover:shadow-lg hover:-translate-y-1 transition-all">
+                                            Instagramを見る
+                                        </a>
+                                    </div>
+                                </div>
+                                
+                                <div className="order-1 lg:order-2">
+                                    <span className="text-purple-600 font-bold tracking-widest uppercase bg-purple-100 px-6 py-2 rounded-full text-xs">Welcome to Magic World</span>
+                                    <h2 className="text-4xl md:text-5xl font-black mb-10 mt-6 leading-tight text-slate-800 font-serif">
+                                        夢の国には<br/>
+                                        <span className="text-transparent bg-clip-text bg-gradient-to-r from-pink-500 to-yellow-500">「タネと仕掛け」</span>がある。
+                                    </h2>
+                                    <div className="space-y-8 text-slate-600 text-lg leading-loose font-medium mb-20 bg-white/50 p-8 rounded-3xl border border-white">
+                                        <p>
+                                            ハロー！YUKIKOです。
+                                            私はかつて、あの夢の国でキャストとして働き、毎日たくさんのゲストに「ハピネス」を届けていました。
+                                        </p>
+                                        <p>
+                                            実は、あの魔法のような体験の裏側には、驚くほど緻密な「仕組み」と「おもてなしの計算」があるんです。
+                                            <strong className="text-pink-600 bg-pink-50 px-2 py-1 rounded mx-1">「陰陽五行」も同じです。</strong>
+                                        </p>
+                                        <p>
+                                            それは不思議な占いではなく、自然界の法則に基づいた人生を好転させる最強のロジック。
+                                            うまくいかない時は、ただスイッチの位置がズレているだけ。逆転の発想で、あなたの人生にも魔法をかけてみませんか？
+                                        </p>
+                                    </div>
+
+                                    <div id="story" className="relative">
+                                        <div className="flex items-center mb-8">
+                                            <div className="bg-yellow-400 p-3 rounded-full text-white mr-4 shadow-lg animate-bounce-slow">
+                                                <BookOpen className="h-6 w-6" />
+                                            </div>
+                                            <h3 className="text-3xl font-black text-slate-800 font-serif">
+                                                魔法の王国の「裏」レシピ
+                                            </h3>
+                                        </div>
+
+                                        <div className="bg-white rounded-[2.5rem] p-10 shadow-2xl border-4 border-indigo-50 relative overflow-hidden">
+                                            <div className="absolute inset-0 opacity-10 bg-[radial-gradient(#6366f1_1px,transparent_1px)] [background-size:20px_20px]"></div>
+
+                                            <p className="text-slate-600 mb-12 font-medium leading-loose relative z-10 text-center">
+                                                私たちが映画を見て感動するのは、そこに完璧な<br/>
+                                                <strong className="text-purple-600 bg-purple-100 px-2 py-1 rounded inline-block transform -rotate-1">「陰陽五行の循環」</strong>が隠されているから。
+                                            </p>
+                                            
+                                            <div className="space-y-0 relative z-10">
+                                                <div className="absolute left-[27px] top-6 bottom-6 w-1 bg-gradient-to-b from-green-200 via-yellow-200 to-blue-200 rounded-full"></div>
+
+                                                {storySteps.map((step, index) => (
+                                                    <div key={index} className="relative pl-24 pb-12 last:pb-0 group">
+                                                        <div className={`absolute left-0 top-0 w-14 h-14 rounded-full border-4 bg-white flex items-center justify-center z-10 transition-all duration-300 group-hover:scale-125 group-hover:rotate-12 shadow-md ${step.color}`}>
+                                                            {step.icon}
+                                                        </div>
+                                                        <h4 className="text-xl font-bold text-slate-800 mb-2 font-serif flex items-center">
+                                                            {step.title}
+                                                            <span className="ml-3 text-xs bg-slate-100 px-2 py-1 rounded text-slate-500 font-sans font-normal">{step.element}</span>
+                                                        </h4>
+                                                        <p className="text-slate-600 text-sm leading-relaxed">{step.desc}</p>
+                                                    </div>
+                                                ))}
+                                            </div>
+
+                                            <div className="mt-12 pt-8 border-t-2 border-dashed border-slate-200 text-center">
+                                                <p className="text-lg font-bold text-slate-700 mb-2">
+                                                    あなたの人生は、今どのチャプター？
+                                                </p>
+                                                <p className="text-slate-500 text-sm">
+                                                    どんな試練も、ハッピーエンドへの伏線です。
+                                                </p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    {/* Benefits Section with Cards */}
+                    <section className="py-32 bg-indigo-900 text-white relative overflow-hidden">
+                        <div className="absolute inset-0 opacity-30 bg-[url('https://www.transparenttextures.com/patterns/stardust.png')]"></div>
+                        <div className="absolute top-0 inset-x-0 h-px bg-gradient-to-r from-transparent via-white/20 to-transparent"></div>
+                        
+                        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+                            <div className="text-center mb-20">
+                                <span className="text-yellow-400 font-bold tracking-[0.3em] uppercase">Guide Map</span>
+                                <h2 className="text-4xl md:text-6xl font-black mb-6 mt-2 font-serif text-transparent bg-clip-text bg-gradient-to-b from-white to-indigo-200">人生の攻略本</h2>
+                                <p className="text-indigo-200 text-lg">陰陽五行で、この世界の歩き方がわかります。</p>
+                            </div>
+                            
+                            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
+                                {[
+                                    { icon: <Smile />, title: "本当の自分", desc: "魂レベルで求めていることや、生まれ持ったエネルギーの強み・弱みがわかります。", color: "pink" },
+                                    { icon: <Users />, title: "人間関係", desc: "「なぜ合わないのか」が理論的に解決。苦手なあの人の攻略法も見つかるかも？", color: "blue" },
+                                    { icon: <Clock />, title: "運気の波", desc: "攻める時、守る時。人生のバイオリズムを知り、最適なタイミングで行動できます。", color: "yellow" },
+                                    { icon: <Heart />, title: "心と体", desc: "感情と内臓は繋がっています。イライラや不安の原因を知り、あなただけのケアを。", color: "green" }
+                                ].map((item, i) => (
+                                    <div key={i} className="group bg-white/5 backdrop-blur-md p-8 rounded-[2rem] border border-white/10 hover:bg-white/10 transition-all hover:-translate-y-2 hover:shadow-lg hover:shadow-indigo-500/20">
+                                        <div className={`w-14 h-14 rounded-2xl flex items-center justify-center mb-6 bg-${item.color}-500/20 text-${item.color}-300 group-hover:scale-110 transition-transform`}>
+                                            {React.cloneElement(item.icon, { className: "w-8 h-8" })}
+                                        </div>
+                                        <h3 className="text-xl font-bold mb-4 font-serif">{item.title}</h3>
+                                        <p className="text-sm text-indigo-100 leading-relaxed opacity-80 group-hover:opacity-100">
+                                            {item.desc}
+                                        </p>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                        <CloudDivider className="-bottom-1 text-white" />
+                    </section>
+
+                    {/* Services Section as "Tickets" */}
+                    <section id="service" className="py-32 bg-white relative">
+                        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+                            <div className="text-center mb-20">
+                                <span className="text-blue-500 font-bold tracking-[0.3em] uppercase">Tickets</span>
+                                <h2 className="text-4xl md:text-6xl font-black mb-6 mt-2 text-slate-800 font-serif">アトラクション・チケット</h2>
+                                <p className="text-xl text-slate-500 max-w-2xl mx-auto">
+                                    あなたの物語を輝かせるための特別なパスポート。<br/>
+                                    対面でも、オンラインでも、魔法は届きます。
+                                </p>
+                            </div>
+
+                            <div className="grid grid-cols-1 md:grid-cols-3 gap-8 items-start">
+                                {/* Ticket 1 */}
+                                <div className="bg-white rounded-[2rem] p-8 shadow-xl hover:shadow-2xl transition-all duration-300 border-2 border-dashed border-slate-200 hover:border-pink-300 group hover:-translate-y-2 relative overflow-hidden">
+                                    <div className="absolute top-0 right-0 w-20 h-20 bg-pink-100 rounded-bl-[4rem] -mr-10 -mt-10 transition-transform group-hover:scale-150"></div>
+                                    
+                                    <div className="relative z-10">
+                                        <div className="w-16 h-16 bg-pink-50 rounded-2xl flex items-center justify-center mb-6 group-hover:bg-pink-500 transition-colors duration-300 rotate-3 group-hover:rotate-12">
+                                            <Sparkles className="h-8 w-8 text-pink-500 group-hover:text-white transition-colors" />
+                                        </div>
+                                        <h3 className="text-2xl font-black mb-2 text-slate-800 font-serif">陰陽五行 個人鑑定</h3>
+                                        <span className="inline-block px-3 py-1 bg-slate-100 rounded text-xs text-slate-500 mb-6">Standard Pass</span>
+                                        
+                                        <p className="text-slate-600 mb-8 font-medium text-sm">
+                                            生年月日からあなたの本質、才能、運気のバイオリズムを紐解きます。
+                                        </p>
+                                        
+                                        <div className="bg-slate-50 rounded-xl p-5 mb-8 border border-slate-100">
+                                            <div className="text-3xl font-black text-pink-600 mb-1">15,000円〜</div>
+                                            <div className="text-sm font-bold text-slate-400">90分 / 対面・Zoom</div>
+                                        </div>
+
+                                        <ul className="space-y-3 mb-8 text-slate-600 text-sm">
+                                            <li className="flex items-start"><CheckCircle className="h-5 w-5 text-green-500 mr-3 flex-shrink-0" /> 自分の強み発掘</li>
+                                            <li className="flex items-start"><CheckCircle className="h-5 w-5 text-green-500 mr-3 flex-shrink-0" /> 運気カレンダー作成</li>
+                                            <li className="flex items-start"><CheckCircle className="h-5 w-5 text-green-500 mr-3 flex-shrink-0" /> 相性診断・お悩み相談</li>
+                                        </ul>
+
+                                        <a href="#contact" className="block w-full py-3 text-center border-2 border-slate-200 rounded-full font-bold text-slate-600 hover:bg-pink-50 hover:border-pink-200 hover:text-pink-600 transition-colors">
+                                            チケットを予約
+                                        </a>
+                                    </div>
+                                </div>
+
+                                {/* Ticket 2 (Special) */}
+                                <div className="bg-gradient-to-b from-yellow-50 to-white rounded-[2rem] p-1 shadow-2xl transform md:-translate-y-8 relative z-20">
+                                    <div className="bg-white rounded-[1.8rem] p-8 h-full border border-yellow-200 relative overflow-hidden">
+                                        <div className="absolute top-0 inset-x-0 h-2 bg-gradient-to-r from-yellow-300 via-orange-400 to-yellow-300"></div>
+                                        <div className="absolute top-4 right-4 bg-gradient-to-r from-yellow-400 to-orange-500 text-white text-xs font-bold px-3 py-1 rounded-full shadow-lg">
+                                            POPULAR
+                                        </div>
+
+                                        <div className="w-16 h-16 bg-yellow-100 rounded-2xl flex items-center justify-center mb-6 rotate-3 shadow-lg">
+                                            <Star className="h-8 w-8 text-yellow-500" />
+                                        </div>
+                                        <h3 className="text-2xl font-black mb-2 text-slate-800 font-serif">逆転発想ビジネス<br/>コンサル</h3>
+                                        <span className="inline-block px-3 py-1 bg-yellow-100 text-yellow-700 rounded text-xs mb-6 font-bold">Premium Passport</span>
+                                        
+                                        <p className="text-slate-600 mb-8 font-medium text-sm">
+                                            ディズニー流の「ゲスト心理」と帝王学を融合。経営者・個人事業主様向け。
+                                        </p>
+                                        
+                                        <div className="bg-yellow-50 rounded-xl p-5 mb-8 border border-yellow-100">
+                                            <div className="text-3xl font-black text-yellow-600 mb-1">55,000円〜</div>
+                                            <div className="text-sm font-bold text-yellow-700/50">月額 / 顧問契約プラン</div>
+                                        </div>
+
+                                        <ul className="space-y-3 mb-8 text-slate-600 text-sm font-medium">
+                                            <li className="flex items-start"><CheckCircle className="h-5 w-5 text-yellow-500 mr-3 flex-shrink-0" /> 事業スタートの吉日選定</li>
+                                            <li className="flex items-start"><CheckCircle className="h-5 w-5 text-yellow-500 mr-3 flex-shrink-0" /> 人事配置・採用のアドバイス</li>
+                                            <li className="flex items-start"><CheckCircle className="h-5 w-5 text-yellow-500 mr-3 flex-shrink-0" /> 集客導線の魔法化</li>
+                                        </ul>
+
+                                        <a href="#contact" className="block w-full py-4 text-center bg-gradient-to-r from-yellow-400 to-orange-500 hover:to-orange-600 text-white rounded-full font-bold transition-transform hover:scale-105 shadow-lg shadow-orange-200">
+                                            詳細を相談する
+                                        </a>
+                                    </div>
+                                </div>
+
+                                {/* Ticket 3 */}
+                                <div className="bg-white rounded-[2rem] p-8 shadow-xl hover:shadow-2xl transition-all duration-300 border-2 border-dashed border-slate-200 hover:border-blue-300 group hover:-translate-y-2 relative overflow-hidden">
+                                    <div className="absolute top-0 right-0 w-20 h-20 bg-blue-100 rounded-bl-[4rem] -mr-10 -mt-10 transition-transform group-hover:scale-150"></div>
+
+                                    <div className="relative z-10">
+                                        <div className="w-16 h-16 bg-blue-50 rounded-2xl flex items-center justify-center mb-6 group-hover:bg-blue-500 transition-colors duration-300 rotate-3 group-hover:rotate-12">
+                                            <Wind className="h-8 w-8 text-blue-500 group-hover:text-white transition-colors" />
+                                        </div>
+                                        <h3 className="text-2xl font-black mb-2 text-slate-800 font-serif">魔法の五行講座</h3>
+                                        <span className="inline-block px-3 py-1 bg-slate-100 rounded text-xs text-slate-500 mb-6">Magic School</span>
+                                        
+                                        <p className="text-slate-600 mb-8 font-medium text-sm">
+                                            一生使える「魔法の杖」を手に入れませんか？自分で運気を読み解くスクール。
+                                        </p>
+                                        
+                                        <div className="bg-blue-50 rounded-xl p-5 mb-8 border border-blue-100">
+                                            <div className="text-3xl font-black text-blue-600 mb-1">180,000円</div>
+                                            <div className="text-sm font-bold text-slate-400">全6回 / テキスト・修了証込</div>
+                                        </div>
+
+                                        <ul className="space-y-3 mb-8 text-slate-600 text-sm">
+                                            <li className="flex items-start"><CheckCircle className="h-5 w-5 text-green-500 mr-3 flex-shrink-0" /> 基礎から楽しく学ぶ</li>
+                                            <li className="flex items-start"><CheckCircle className="h-5 w-5 text-green-500 mr-3 flex-shrink-0" /> 自分と家族を鑑定できる</li>
+                                            <li className="flex items-start"><CheckCircle className="h-5 w-5 text-green-500 mr-3 flex-shrink-0" /> 認定資格の取得</li>
+                                        </ul>
+
+                                        <a href="#contact" className="block w-full py-3 text-center border-2 border-slate-200 rounded-full font-bold text-slate-600 hover:bg-blue-50 hover:border-blue-200 hover:text-blue-600 transition-colors">
+                                            入学案内を見る
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    {/* Testimonials Section */}
+                    <section id="voice" className="py-32 bg-indigo-50 relative overflow-hidden">
+                        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+                            <div className="text-center mb-20">
+                                <span className="text-pink-500 font-bold tracking-[0.3em] uppercase">Guest Voices</span>
+                                <h2 className="text-4xl md:text-5xl font-black mb-6 mt-2 text-slate-800 font-serif">ゲストからの喜びの声</h2>
+                                <p className="text-slate-500">魔法を体験したゲストたちの、リアルな物語。</p>
+                            </div>
+
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                                {[
+                                    { text: "自分がなぜ生きづらいのか、その正体がわかりました。自分の「悪いところ」だと思っていた部分が、実は「才能」の裏返しだったと知り、自分を許せるようになりました。", age: "30代 女性", job: "会社員", color: "green" },
+                                    { text: "夫は『金』の人だから、結論から話さないとダメだったんですね（笑）。相手の「取扱説明書」を手に入れた気分で、無駄な衝突がなくなりました。", age: "40代 女性", job: "主婦", color: "orange" },
+                                    { text: "自分のエネルギーが高まる時期を待って決断しました。以前なら不安で動けなかったでしょうが、五行の後押しがあったおかげで自信を持って進めました。", age: "50代 男性", job: "経営者", color: "indigo" },
+                                    { text: "胃腸が弱い理由が「考えすぎ（土の過多）」にあると言われ、思い当たる節がありすぎました。思考の癖を変えることで、体も心も軽くなりました。", age: "20代 女性", job: "学生", color: "pink" }
+                                ].map((voice, i) => (
+                                    <div key={i} className="bg-white p-8 rounded-[2rem] shadow-lg relative border-b-4 border-slate-100 hover:border-pink-200 transition-colors">
+                                        <Quote className={`absolute top-8 left-8 text-${voice.color}-100 h-16 w-16 -z-0`} />
+                                        <div className="relative z-10">
+                                            <p className="text-slate-600 text-lg leading-relaxed mb-6 font-medium italic">"{voice.text}"</p>
+                                            <div className="flex items-center border-t border-slate-100 pt-4">
+                                                <div className={`w-10 h-10 bg-${voice.color}-100 rounded-full flex items-center justify-center text-${voice.color}-600 font-bold mr-3`}>
+                                                    {voice.age.substring(0,2)}
+                                                </div>
+                                                <div className="text-xs text-slate-500">
+                                                    <span className="block font-bold text-slate-700">{voice.age}</span>
+                                                    <span>{voice.job}</span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                        <CloudDivider className="-bottom-1 text-slate-900" />
+                    </section>
+
+                    {/* CTA / Footer Section */}
+                    <section id="contact" className="py-32 relative overflow-hidden bg-slate-900 text-white">
+                        <div className="absolute inset-0 bg-gradient-to-br from-indigo-900 via-purple-900 to-pink-900 opacity-90"></div>
+                        <div className="absolute top-0 left-0 w-full h-full overflow-hidden">
+                            <div className="absolute top-10 left-10 text-white animate-pulse" style={{ animationDuration: '2s' }}><Star size={12} /></div>
+                            <div className="absolute bottom-20 right-20 text-yellow-300 animate-bounce" style={{ animationDuration: '4s' }}><Sparkles size={24} /></div>
+                        </div>
+                        
+                        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 text-center">
+                            <div className="inline-block mb-8 p-4 bg-white/10 backdrop-blur-md rounded-full border border-white/20 shadow-2xl animate-float">
+                                <Star className="h-10 w-10 text-yellow-400 fill-yellow-400 animate-spin-slow" />
+                            </div>
+                            <h2 className="text-4xl md:text-6xl font-black mb-8 leading-tight font-serif text-transparent bg-clip-text bg-gradient-to-b from-white to-pink-200">
+                                運命を変える扉は、<br/>
+                                すぐ目の前に。
+                            </h2>
+                            <p className="text-pink-100 mb-16 text-xl font-medium tracking-wide">
+                                まずは気軽なお問い合わせ、または公式LINEへの登録から。<br/>
+                                あなたという素敵なゲストにお会いできるのを、<br/>心待ちにしています！
+                            </p>
+                            
+                            <div className="flex flex-col sm:flex-row justify-center gap-6 mb-20">
+                                <button className="group px-12 py-6 bg-[#06C755] hover:bg-[#05b54c] text-white rounded-full font-bold text-xl transition-all flex items-center justify-center shadow-lg hover:shadow-[#06C755]/50 hover:-translate-y-1 ring-4 ring-white/20 relative overflow-hidden">
+                                    <span className="absolute w-full h-full bg-white/20 -translate-x-full group-hover:animate-shine"></span>
+                                    <span>LINEで予約・相談する</span>
+                                    <ArrowRight className="ml-2 h-5 w-5 group-hover:translate-x-1 transition-transform" />
+                                </button>
+                                <button className="px-12 py-6 bg-white hover:bg-indigo-50 text-slate-900 rounded-full font-bold text-xl transition-all flex items-center justify-center shadow-lg hover:-translate-y-1">
+                                    <Mail className="mr-2 h-6 w-6 text-slate-600" />
+                                    お問い合わせフォーム
+                                </button>
+                            </div>
+                            
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-12 text-left max-w-2xl mx-auto border-t border-white/10 pt-12">
+                                <div>
+                                    <h4 className="font-bold text-lg mb-6 text-pink-300 font-serif">Park Information</h4>
+                                    <ul className="space-y-4 text-slate-300">
+                                        <li className="flex items-start group"><MapPin className="h-5 w-5 mr-3 text-pink-400 group-hover:animate-bounce" /> 出張鑑定：日本全国（交通費別途）</li>
+                                        <li className="flex items-start group"><Users className="h-5 w-5 mr-3 text-pink-400 group-hover:animate-bounce" /> 多人数・グループ鑑定対応可</li>
+                                        <li className="flex items-start group"><Wind className="h-5 w-5 mr-3 text-pink-400 group-hover:animate-bounce" /> Zoom / 対面 どちらも大歓迎</li>
+                                    </ul>
+                                </div>
+                                <div>
+                                    <h4 className="font-bold text-lg mb-6 text-pink-300 font-serif">Guide Map</h4>
+                                    <ul className="space-y-3 text-slate-300">
+                                        <li><a href="#home" className="hover:text-white transition-colors flex items-center"><Star className="w-3 h-3 mr-2" /> エントランス</a></li>
+                                        <li><a href="#diagnosis" className="hover:text-white transition-colors flex items-center"><Star className="w-3 h-3 mr-2" /> 魔法の診断</a></li>
+                                        <li><a href="#story" className="hover:text-white transition-colors flex items-center"><Star className="w-3 h-3 mr-2" /> 魔法のレシピ</a></li>
+                                        <li><a href="#service" className="hover:text-white transition-colors flex items-center"><Star className="w-3 h-3 mr-2" /> アトラクション(メニュー)</a></li>
+                                    </ul>
+                                </div>
+                            </div>
+
+                            <footer className="mt-20 pt-8 border-t border-white/10 text-slate-500 text-sm flex flex-col items-center">
+                                <Sparkles className="h-6 w-6 text-yellow-500/50 mb-4" />
+                                <p>&copy; 2024 Magic Five Elements. All rights reserved.</p>
+                            </footer>
+                        </div>
+                    </section>
                 </div>
-            ))}
-          </div>
-        </div>
-        <CloudDivider className="-bottom-1 text-slate-900" />
-      </section>
+            );
+        };
 
-      {/* CTA / Footer Section */}
-      <section id="contact" className="py-32 relative overflow-hidden bg-slate-900 text-white">
-        {/* Decorative background */}
-        <div className="absolute inset-0 bg-gradient-to-br from-indigo-900 via-purple-900 to-pink-900 opacity-90"></div>
-        <div className="absolute top-0 left-0 w-full h-full overflow-hidden">
-             <div className="absolute top-10 left-10 text-white animate-pulse" style={{ animationDuration: '2s' }}><Star size={12} /></div>
-             <div className="absolute bottom-20 right-20 text-yellow-300 animate-bounce" style={{ animationDuration: '4s' }}><Sparkles size={24} /></div>
-        </div>
-        
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 text-center">
-          <div className="inline-block mb-8 p-4 bg-white/10 backdrop-blur-md rounded-full border border-white/20 shadow-2xl animate-float">
-            <Star className="h-10 w-10 text-yellow-400 fill-yellow-400 animate-spin-slow" />
-          </div>
-          <h2 className="text-4xl md:text-6xl font-black mb-8 leading-tight font-serif text-transparent bg-clip-text bg-gradient-to-b from-white to-pink-200">
-            運命を変える扉は、<br/>
-            すぐ目の前に。
-          </h2>
-          <p className="text-pink-100 mb-16 text-xl font-medium tracking-wide">
-            まずは気軽なお問い合わせ、または公式LINEへの登録から。<br/>
-            あなたという素敵なゲストにお会いできるのを、<br/>心待ちにしています！
-          </p>
-          
-          <div className="flex flex-col sm:flex-row justify-center gap-6 mb-20">
-            <button className="group px-12 py-6 bg-[#06C755] hover:bg-[#05b54c] text-white rounded-full font-bold text-xl transition-all flex items-center justify-center shadow-lg hover:shadow-[#06C755]/50 hover:-translate-y-1 ring-4 ring-white/20 relative overflow-hidden">
-              <span className="absolute w-full h-full bg-white/20 -translate-x-full group-hover:animate-shine"></span>
-              <span>LINEで予約・相談する</span>
-              <ArrowRight className="ml-2 h-5 w-5 group-hover:translate-x-1 transition-transform" />
-            </button>
-            <button className="px-12 py-6 bg-white hover:bg-indigo-50 text-slate-900 rounded-full font-bold text-xl transition-all flex items-center justify-center shadow-lg hover:-translate-y-1">
-              <Mail className="mr-2 h-6 w-6 text-slate-600" />
-              お問い合わせフォーム
-            </button>
-          </div>
-          
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-12 text-left max-w-2xl mx-auto border-t border-white/10 pt-12">
-            <div>
-              <h4 className="font-bold text-lg mb-6 text-pink-300 font-serif">Park Information</h4>
-              <ul className="space-y-4 text-slate-300">
-                <li className="flex items-start group"><MapPin className="h-5 w-5 mr-3 text-pink-400 group-hover:animate-bounce" /> 出張鑑定：日本全国（交通費別途）</li>
-                <li className="flex items-start group"><Users className="h-5 w-5 mr-3 text-pink-400 group-hover:animate-bounce" /> 多人数・グループ鑑定対応可</li>
-                <li className="flex items-start group"><Wind className="h-5 w-5 mr-3 text-pink-400 group-hover:animate-bounce" /> Zoom / 対面 どちらも大歓迎</li>
-              </ul>
-            </div>
-             <div>
-              <h4 className="font-bold text-lg mb-6 text-pink-300 font-serif">Guide Map</h4>
-              <ul className="space-y-3 text-slate-300">
-                <li><a href="#home" className="hover:text-white transition-colors flex items-center"><Star className="w-3 h-3 mr-2" /> エントランス</a></li>
-                <li><a href="#diagnosis" className="hover:text-white transition-colors flex items-center"><Star className="w-3 h-3 mr-2" /> 魔法の診断</a></li>
-                <li><a href="#story" className="hover:text-white transition-colors flex items-center"><Star className="w-3 h-3 mr-2" /> 魔法のレシピ</a></li>
-                <li><a href="#service" className="hover:text-white transition-colors flex items-center"><Star className="w-3 h-3 mr-2" /> アトラクション(メニュー)</a></li>
-              </ul>
-            </div>
-          </div>
-
-          <footer className="mt-20 pt-8 border-t border-white/10 text-slate-500 text-sm flex flex-col items-center">
-            <Sparkles className="h-6 w-6 text-yellow-500/50 mb-4" />
-            <p>&copy; 2024 Magic Five Elements. All rights reserved.</p>
-          </footer>
-        </div>
-      </section>
-    </div>
-  );
-};
-
-export default FiveElementsSite;
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<FiveElementsSite />);
+    </script>
+</body>
+</html>
