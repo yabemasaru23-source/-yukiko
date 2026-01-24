@@ -33,6 +33,7 @@
                     },
                     animation: {
                         'fade-in': 'fadeIn 1s ease-out forwards',
+                        'bounce-slow': 'bounce 2s infinite',
                     },
                     keyframes: {
                         fadeIn: {
@@ -574,6 +575,56 @@
                         </div>
                     </section>
 
+                    {/* Price Section (NEW) */}
+                    <section className="py-24 bg-slate-50 relative">
+                        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+                            <div className="inline-block bg-dora-red text-white px-6 py-2 rounded-full text-sm font-bold tracking-widest mb-8 animate-bounce-slow shadow-md">
+                                期間限定
+                            </div>
+                            <h2 className="font-serif text-3xl md:text-5xl font-black text-slate-900 mb-12">
+                                特別鑑定プラン
+                            </h2>
+                            
+                            <div className="bg-white rounded-[2rem] shadow-2xl border-4 border-dora-yellow p-10 md:p-16 relative overflow-hidden">
+                                {/* Decorative Ribbon */}
+                                <div className="absolute top-0 right-0 bg-dora-yellow text-dora-blue font-black text-xs tracking-widest px-16 py-2 transform rotate-45 translate-x-16 translate-y-6 shadow-sm">
+                                    SPECIAL OFFER
+                                </div>
+                                
+                                <div className="space-y-6">
+                                    <h3 className="text-2xl md:text-3xl font-bold text-slate-800">
+                                        人生を変える戦略的鑑定
+                                    </h3>
+                                    <div className="w-16 h-1 bg-dora-blue mx-auto rounded-full"></div>
+                                    <p className="text-dora-blue font-bold text-lg flex items-center justify-center">
+                                        <Scroll className="w-5 h-5 mr-2" />
+                                        オリジナル鑑定書付き
+                                    </p>
+                                    
+                                    <div className="py-8">
+                                        <div className="flex justify-center items-baseline text-dora-red font-serif">
+                                            <span className="text-2xl font-bold mr-2">90分</span>
+                                            <span className="text-6xl md:text-7xl font-black tracking-tighter">10,000</span>
+                                            <span className="text-2xl font-bold ml-1">円</span>
+                                        </div>
+                                        <p className="text-slate-400 text-sm mt-2">（税込）</p>
+                                    </div>
+
+                                    <p className="text-xl md:text-2xl font-bold text-slate-900 leading-relaxed py-4 border-t border-b border-gray-100">
+                                        「これで人生が変わります！」
+                                    </p>
+                                </div>
+
+                                <div className="mt-10">
+                                    <a href="#contact" className="inline-flex items-center px-10 py-5 bg-dora-blue text-white rounded-full font-bold text-lg hover:bg-blue-600 transition-all shadow-lg hover:shadow-xl transform hover:-translate-y-1">
+                                        このプランで申し込む
+                                        <ChevronRight className="ml-2 w-5 h-5" />
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
                     {/* Strong Message Section */}
                     <section className="py-20 bg-slate-900 text-white text-center relative overflow-hidden">
                         <div className="absolute inset-0 bg-dora-red/10"></div>
@@ -590,7 +641,7 @@
                                 もう、誰かのための人生を終わらせましょう。<br/>
                                 あなたが主役として生きるための戦略は、ここにあります。
                             </p>
-                            <ChevronRight className="w-12 h-12 mx-auto text-white animate-bounce" />
+                            <ChevronRight className="w-12 h-12 mx-auto text-white animate-bounce-slow" />
                         </div>
                     </section>
 
@@ -653,7 +704,7 @@
                             </form>
                         </div>
                     </section>
-<a href="contact.html">お問い合わせはこちら</a>
+<a href="contact.html">フォームから直接のお問い合わせはこちら</a>
                     <footer className="bg-slate-900 text-white py-8 text-center border-t-4 border-dora-yellow">
                         <p className="font-serif tracking-widest">&copy; 2024 YUKIKO Five Elements Strategy.</p>
                     </footer>
@@ -666,4 +717,3 @@
     </script>
 </body>
 </html>
-
